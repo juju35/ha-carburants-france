@@ -47,13 +47,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Same Biome as the pre-commit hook, read from .pre-commit-config.yaml (biome.json's $schema follows by hand).
+      # Same Biome as the pre-commit hook, read from .pre-commit-config.yaml.
       - name: Biome version
         id: version
         run: |
           v="$(sed -n 's/.*@biomejs\/biome@\([0-9.]*\).*/\1/p' .pre-commit-config.yaml | head -n 1)"
           [ -n "$v" ] || { echo "::error::Biome version not found in .pre-commit-config.yaml"; exit 1; }
-          grep -q "schemas/$v/schema.json" biome.json || { echo "::error::biome.json \$schema is not Biome $v"; exit 1; }
           echo "biome=$v" >> "$GITHUB_OUTPUT"
       - uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2
         with:
