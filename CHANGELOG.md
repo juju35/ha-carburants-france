@@ -3,7 +3,7 @@
 ## 1.17.6 - 2026-12-05
 
 ### Fixes
-- A fuel a station no longer sells (definitive shortage in the feed) loses its price and in stock entities: at once when the shortage shows up, and at setup for entities left from before, which Home Assistant otherwise kept as "no longer provided". They come back if the station sells the fuel again; a station missing from the feed still keeps its entities.
+- A fuel a station no longer sells (definitive shortage in the feed) loses its price and in stock entities: at once when the shortage shows up, and at setup for entities left from before, which Home Assistant otherwise kept as "no longer provided". They come back only if the station sells the fuel again, not when the station is missing from an answer nor when the feed later drops the fuel (it no longer reappears as an empty, unknown price); a station missing from the feed still keeps the entities of the fuels it sells.
 
 ## 1.17.5 - 2026-11-24
 

@@ -1155,6 +1155,23 @@ async def test_definitive_shortage_at_startup_drops_registered_entities(hass, ai
     assert ent_reg.async_get("sensor.leclerc_rennes_sp98") is not None
 
 
+async def test_definitive_shortage_stays_gone(hass, aioclient_mock, entry):
+    """A fuel removed for a definitive shortage comes back neither empty nor while its station is missing."""
+    await _setup(hass, aioclient_mock, entry)
+    # Reload: the coordinator now starts from registered entities, as after a restart.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    gone = {**STATION_A, "sp98_prix": None, "sp98_rupture_type": "definitive", "sp98_rupture_debut": UPDATED_B}
+    dropped = {k: v for k, v in gone.items() if not k.startswith("sp98")}
+    for results in ([gone, STATION_B], [STATION_B], [dropped, STATION_B]):
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(API_RECORDS, json={"total_count": len(results), "results": results})
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
+    assert "sp98" not in entry.runtime_data.data[35000013]["fuels"]
+
+
 async def test_brand_lookup_does_not_reload(hass, aioclient_mock, entry):
     """The background brand lookup updates names in place, without a second API call or a reload."""
     from homeassistant.helpers import device_registry as dr

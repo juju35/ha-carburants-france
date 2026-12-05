@@ -27,6 +27,7 @@ from .const import (
     FUELS,
     MIN_SCAN_INTERVAL,
     PRICE_DROP_MIN,
+    RUPTURE_DEFINITIVE,
     ST_BRAND,
     ST_ID,
     ST_LOGO,
@@ -247,9 +248,16 @@ class CarburantsCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         home = (self.hass.config.latitude, self.hass.config.longitude)
         for station_id, station in data.items():
             for fuel in self.fuels:
+                pair = (station_id, fuel)
                 if fuel in station["fuels"]:
-                    self.known_fuels.add((station_id, fuel))
-                elif (station_id, fuel) in self.known_fuels:
+                    if station["fuels"][fuel]["rupture"] == RUPTURE_DEFINITIVE:
+                        # No longer sold: forgotten, so it neither comes back empty once the feed drops it
+                        # nor gets its entities again while the station is missing from an answer.
+                        self.known_fuels.discard(pair)
+                        self.registered_fuels.discard(pair)
+                    else:
+                        self.known_fuels.add(pair)
+                elif pair in self.known_fuels:
                     station["fuels"][fuel] = empty_fuel()
             station["distance"] = distance_km(home[0], home[1], station["latitude"], station["longitude"])
             self._apply_stored(station_id, station)
