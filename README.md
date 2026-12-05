@@ -140,7 +140,7 @@ type: custom:carburants-france-card
 | `show_distance` | `true` | Distance from home |
 | `show_hours` | `true` | Open, closed, 24/7 or 24/7 automatic pump, with the closing or opening time, in the station's local time (mainland France, or the overseas department's time zone) |
 | `show_updated` | `true` | Age of each price |
-| `show_out_of_stock` | `true` | Show fuels in temporary shortage |
+| `show_out_of_stock` | `true` | Show fuels in shortage, temporary or permanent |
 | `highlight_best` | `true` | Best price of each fuel in green with a star |
 | `show_refresh` | `true` | Refresh button |
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |

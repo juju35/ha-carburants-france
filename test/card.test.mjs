@@ -1169,3 +1169,12 @@ test('the banner turns to night with the dark theme alone, the sun left aside', 
   assert.equal(night(hass('below_horizon', true), { illustration_theme: 'day' }), false);
   assert.equal(night(hass('above_horizon', false), { illustration_theme: 'night' }), true);
 });
+
+test('the map popup shows a fuel in definitive shortage as out of stock', () => {
+  const s = { ...station(1, 1.8, 1.7), fuels: {
+    gazole: { available: true, price: 1.8 },
+    e10: { available: false, price: null, rupture: 'definitive', rupture_since: '2026-12-04T08:47:20+00:00' },
+  } };
+  const html = popup(1, s, carbBestPrices([s], fuels));
+  assert.match(html, /<span class="out">out<\/span>/);
+});
