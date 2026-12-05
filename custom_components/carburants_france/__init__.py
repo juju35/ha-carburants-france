@@ -257,8 +257,8 @@ FUEL_ENTITY_KINDS = ("best", "low_price", "target")
 def _async_remove_orphans(hass: HomeAssistant, entry: CarburantsConfigEntry) -> None:
     """Drop the entities and devices of stations and fuels no longer followed, or no longer sold.
 
-    A fuel in definitive shortage gets no entity at setup: its entities from before are dropped
-    too, rather than left in the registry as "no longer provided".
+    A fuel in definitive shortage gets no price entity at setup: its price entity from before is
+    dropped too, rather than left in the registry as "no longer provided". Its in stock entity stays, off.
     """
     entry_id = entry.entry_id
     stations = {int(s[ST_ID]) for s in entry.options.get(CONF_STATIONS, [])}
@@ -268,11 +268,11 @@ def _async_remove_orphans(hass: HomeAssistant, entry: CarburantsConfigEntry) -> 
     for reg_entry in er.async_entries_for_config_entry(entity_registry, entry_id):
         parsed = parse_station_unique_id(entry_id, reg_entry.unique_id)
         if parsed:
-            station_id, fuel = parsed[:2]
+            station_id, fuel, kind = parsed
             orphan = (
                 station_id not in stations
                 or fuel not in fuels
-                or (station_id in data and fuel not in sold_fuels(data[station_id]))
+                or (kind != "in_stock" and station_id in data and fuel not in sold_fuels(data[station_id]))
             )
         else:
             # Per-fuel entities of the entry: best price, low price, target price.

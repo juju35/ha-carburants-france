@@ -21,7 +21,11 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: CarburantsConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     async_add_entities(LowPriceSensor(entry.runtime_data, fuel) for fuel in entry.runtime_data.fuels)
-    async_track_station_entities(entry, async_add_entities, FuelAvailableSensor)
+    coordinator = entry.runtime_data
+    # Kept through a definitive shortage, off, rather than removed like the price.
+    async_track_station_entities(
+        entry, async_add_entities, FuelAvailableSensor, coordinator.in_stock_pairs, remove_unsold=False
+    )
 
 
 class LowPriceSensor(CoordinatorEntity[CarburantsCoordinator], BinarySensorEntity):
