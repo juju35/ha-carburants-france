@@ -996,7 +996,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
     var fallback = null;
     fuels.forEach((f) => {
       var fuel = s.fuels?.[f.key];
-      if (!fuel || fuel.rupture === 'definitive') return;
+      if (!fuel) return;
       if (fuel.available) {
         if (!cheapest || fuel.price < cheapest.fuel.price) cheapest = { key: f.key, fuel: fuel };
       } else if (!fallback || (fuel.rupture && !fallback.fuel.rupture)) {
@@ -1038,7 +1038,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
       var shown = this._markerFuel(s, fuels, key);
       var fuel = shown.fuel;
       var fuelName = names[shown.key] || '';
-      var state = !fuel || fuel.rupture === 'definitive' ? 'none'
+      var state = !fuel ? 'none'
         : !fuel.available ? (fuel.rupture ? 'out' : 'nodata')
         : best[shown.key] === fuel.price && stations.length > 1 ? 'best' : 'ok';
       var label = state === 'ok' || state === 'best' ? this._price(fuel.price)
@@ -1118,7 +1118,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
     var opening = carbOpening(s, t, now, this._locale());
     var rows = fuels.map((f) => {
       var fuel = s.fuels?.[f.key];
-      if (!fuel || fuel.rupture === 'definitive') return '';
+      if (!fuel) return '';
       var value = fuel.available
         ? `<b${best[f.key] === fuel.price && count > 1 ? ' class="best"' : ''}>${this._price(fuel.price)}</b>`
         : fuel.rupture

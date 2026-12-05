@@ -325,7 +325,8 @@ export class CarburantsFranceCard extends HTMLElement {
           (cfg.show_updated && ended ? `<span class="fage">${carbEsc(`${t.rupture_ended} ${ended}`)}</span>` : '') + '</div>';
       }
       if (!fuel.available) {
-        if (!cfg.show_out_of_stock || fuel.rupture === 'definitive') return slot;
+        // Temporary or definitive shortage alike: the station still lists the fuel.
+        if (!cfg.show_out_of_stock) return slot;
         var since = fuel.rupture_since ? carbRelative(fuel.rupture_since, this._locale()) : '';
         var outTitle = !since ? t.out_of_stock : t.out_since ? t.out_since.replace('{s}', since) : `${t.out_of_stock} ${t.since} ${since}`;
         return '<div class="fuel out" title="' + carbEsc(outTitle) + '">' +

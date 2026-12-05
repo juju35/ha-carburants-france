@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.8 - 2026-12-05
+
+### Fixes
+- Cards: a fuel in permanent shortage (no longer sold) shows again, as a shortage like a temporary one ("Out of stock" and since when), instead of disappearing: in the list card (with `show_out_of_stock`), the map card's pins and popups.
+
 ## 1.17.7 - 2026-12-05
 
 ### Fixes
