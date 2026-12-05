@@ -800,7 +800,7 @@ async def test_known_fuel_kept_without_price_nor_shortage(hass, aioclient_mock, 
 
     # Same station, now with no SP98 data at all, and HA restarting with it.
     lifted = {**STATION_B, "sp98_rupture_type": None, "sp98_rupture_debut": None}
-    # E10 at TotalEnergies was in definitive shortage, so it never had an entity.
+    # E10 at TotalEnergies was in definitive shortage, so it had no price entity (only in stock, off).
     total = {**STATION_A, "e10_rupture_type": None, "e10_rupture_debut": None}
     aioclient_mock.clear_requests()
     aioclient_mock.get(API_RECORDS, json={"total_count": 2, "results": [total, lifted]})
@@ -986,7 +986,9 @@ async def test_migration_keeps_entity_ids(hass, aioclient_mock):
     station_entities = [
         e.entity_id for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id) if "35000013" in e.unique_id
     ]
-    assert sorted(station_entities) == sorted(entity_ids)
+    # Plus the in stock entity of E10, followed and listed in definitive shortage (off).
+    assert sorted(station_entities) == sorted([*entity_ids, "binary_sensor.totalenergies_rennes_e10_in_stock"])
+    assert hass.states.get("binary_sensor.totalenergies_rennes_e10_in_stock").state == "off"
     assert not [e for e in station_entities if e.endswith("_2")]
 
     # Done once: a reload changes nothing.
@@ -1109,8 +1111,8 @@ async def test_entities_for_station_missing_at_startup(hass, aioclient_mock, ent
     assert hass.states.get("binary_sensor.totalenergies_rennes_e10_in_stock").state == "on"
 
 
-async def test_definitive_shortage_removes_entities(hass, aioclient_mock, entry):
-    """A fuel the station stops selling loses its entities at once, and gets them back if sold again."""
+async def test_definitive_shortage_removes_price_keeps_in_stock(hass, aioclient_mock, entry):
+    """A fuel the station stops selling loses its price entity at once, its in stock one turns off; sold again, both are back."""
     from homeassistant.helpers import entity_registry as er
 
     await _setup(hass, aioclient_mock, entry)
@@ -1122,9 +1124,11 @@ async def test_definitive_shortage_removes_entities(hass, aioclient_mock, entry)
     aioclient_mock.get(API_RECORDS, json={"total_count": 2, "results": [gone, STATION_B]})
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    for entity_id in ("sensor.totalenergies_rennes_sp98", "binary_sensor.totalenergies_rennes_sp98_in_stock"):
-        assert ent_reg.async_get(entity_id) is None
-        assert hass.states.get(entity_id) is None
+    assert ent_reg.async_get("sensor.totalenergies_rennes_sp98") is None
+    assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
+    in_stock = hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock")
+    assert in_stock.state == "off"
+    assert in_stock.attributes["rupture"] == "definitive"
     assert hass.states.get("sensor.totalenergies_rennes_gazole").state == "2.399"
 
     aioclient_mock.clear_requests()
@@ -1135,8 +1139,8 @@ async def test_definitive_shortage_removes_entities(hass, aioclient_mock, entry)
     assert hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock").state == "on"
 
 
-async def test_definitive_shortage_at_startup_drops_registered_entities(hass, aioclient_mock, entry):
-    """Entities of a fuel in definitive shortage at setup are dropped, not left as "no longer provided"."""
+async def test_definitive_shortage_at_startup_drops_price_keeps_in_stock(hass, aioclient_mock, entry):
+    """At setup, a fuel in definitive shortage keeps its in stock entity (off); its price entity is dropped."""
     from homeassistant.helpers import entity_registry as er
 
     await _setup(hass, aioclient_mock, entry)
@@ -1149,14 +1153,14 @@ async def test_definitive_shortage_at_startup_drops_registered_entities(hass, ai
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert ent_reg.async_get("sensor.totalenergies_rennes_sp98") is None
-    assert ent_reg.async_get("binary_sensor.totalenergies_rennes_sp98_in_stock") is None
     assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
+    assert hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock").state == "off"
     # A station missing from the answer still keeps its entities.
     assert ent_reg.async_get("sensor.leclerc_rennes_sp98") is not None
 
 
 async def test_definitive_shortage_stays_gone(hass, aioclient_mock, entry):
-    """A fuel removed for a definitive shortage comes back neither empty nor while its station is missing."""
+    """A fuel in definitive shortage: no price entity again, empty or while the station is missing; in stock stays off."""
     await _setup(hass, aioclient_mock, entry)
     # Reload: the coordinator now starts from registered entities, as after a restart.
     await hass.config_entries.async_reload(entry.entry_id)
@@ -1170,6 +1174,12 @@ async def test_definitive_shortage_stays_gone(hass, aioclient_mock, entry):
         await hass.async_block_till_done()
         assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
     assert "sp98" not in entry.runtime_data.data[35000013]["fuels"]
+    assert hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock").state == "off"
+    # Kept across a restart too, off.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock").state == "off"
+    assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
 
 
 async def test_brand_lookup_does_not_reload(hass, aioclient_mock, entry):

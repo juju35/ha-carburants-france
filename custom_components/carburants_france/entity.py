@@ -53,24 +53,28 @@ def async_track_station_entities(
     entry: CarburantsConfigEntry,
     async_add_entities: Callable[[list[Entity]], None],
     factory: Callable[[CarburantsCoordinator, int, str], Entity],
+    pairs_of: Callable[[], list[tuple[int, str]]] | None = None,
+    *,
+    remove_unsold: bool = True,
 ) -> None:
     """Add one entity per followed station and fuel, now and whenever a new pair shows up.
 
     Built from the followed stations and the known fuels, not only from the first answer:
     a station missing from the feed at startup keeps its entities (unavailable), and a fuel
     a station starts selling gets its entities at the next update, without a reload. A fuel
-    the station stops selling (definitive shortage) loses its entities at the next update;
-    they come back if it sells it again.
+    the station stops selling (definitive shortage) loses its entities at the next update,
+    unless remove_unsold is off (the in stock entity stays, off); they come back if it sells it again.
     """
     coordinator = entry.runtime_data
+    pairs_of = pairs_of or coordinator.entity_pairs
     added: dict[tuple[int, str], Entity] = {}
 
     @callback
     def sync() -> None:
-        pairs = coordinator.entity_pairs()
+        pairs = pairs_of()
         data = coordinator.data or {}
         # Only a station in the answer says what it no longer sells; a missing one keeps its entities.
-        gone = [pair for pair in added if pair not in pairs and pair[0] in data]
+        gone = [pair for pair in added if remove_unsold and pair not in pairs and pair[0] in data]
         if gone:
             registry = er.async_get(coordinator.hass)
             for pair in gone:

@@ -110,7 +110,7 @@ Each station is a device, named after its brand and town (can be renamed in Home
 | Full tank | `sensor.carburants_full_tank_gazole` (`sensor.carburants_plein_gazole`) | What a full tank costs at the best price (€): tank capacity × best price. Unknown without a tank capacity or a best price. Attributes: `tank_capacity`, `price` and the station |
 | Stations | `sensor.carburants_stations` | Number of followed stations, all the data as attributes (used by the cards) |
 
-A fuel in permanent shortage (no longer sold) has no entity, nor has a fuel that is not followed.
+A fuel in permanent shortage (no longer sold) has no Price sensor, only its In stock binary sensor, off. A fuel that is not followed has no entity.
 
 The feed sometimes publishes neither a price nor a shortage for a fuel, usually right after a shortage ends, before a new price is entered. The fuel then shows **No price**, with an unknown price and availability, until the next published price.
 

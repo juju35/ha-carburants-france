@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.7 - 2026-12-05
+
+### Fixes
+- A fuel in permanent shortage (no longer sold) keeps its In stock binary sensor, off, instead of losing it as 1.17.6 did: only its Price sensor goes. Every followed fuel the station lists in the feed now has an In stock sensor, so the ones removed by 1.17.6 come back, off; it stays off if the feed later drops the fuel.
+
 ## 1.17.6 - 2026-12-05
 
 ### Fixes

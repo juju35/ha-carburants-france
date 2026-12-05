@@ -171,19 +171,23 @@ class CarburantsCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
         # no new price yet); it must not vanish from the card nor lose its entities.
         # Fuels, station ids and interval the entry was set up with (see _async_reload).
         self.options_key: tuple = ()
-        self.registered_fuels: set[tuple[int, str]] = self._registered_fuels()
+        # From the price entities: a fuel withdrawn for a definitive shortage keeps only its in stock entity.
+        self.registered_fuels: set[tuple[int, str]] = self._registered_fuels("price")
         self.known_fuels: set[tuple[int, str]] = set(self.registered_fuels)
+        # (station id, fuel) pairs with an in stock entity: kept through a definitive shortage (off).
+        self.registered_in_stock: set[tuple[int, str]] = self._registered_fuels("in_stock")
 
     @property
     def max_price_age(self) -> int:
         """Read from the options each time: changing it applies without reloading the entry."""
         return int(self.config_entry.options.get(CONF_MAX_PRICE_AGE, DEFAULT_MAX_PRICE_AGE))
 
-    def _registered_fuels(self) -> set[tuple[int, str]]:
+    def _registered_fuels(self, kind: str | None = None) -> set[tuple[int, str]]:
+        """(station id, fuel) pairs with a registered entity, of one kind if given."""
         known = set()
         entry_id = self.config_entry.entry_id
         for reg_entry in er.async_entries_for_config_entry(er.async_get(self.hass), entry_id):
-            if parsed := parse_station_unique_id(entry_id, reg_entry.unique_id):
+            if (parsed := parse_station_unique_id(entry_id, reg_entry.unique_id)) and kind in (None, parsed[2]):
                 known.add(parsed[:2])
         return known
 
@@ -200,6 +204,26 @@ class CarburantsCoordinator(DataUpdateCoordinator[dict[int, dict[str, Any]]]):
                 pairs += [(station_id, fuel) for fuel in sold_fuels(station) if fuel in self.fuels]
             else:
                 pairs += [(station_id, fuel) for fuel in self.fuels if (station_id, fuel) in self.registered_fuels]
+        return pairs
+
+    def in_stock_pairs(self) -> list[tuple[int, str]]:
+        """Pairs with an in stock entity: every followed fuel the station lists, sold or in definitive shortage.
+
+        A fuel the station no longer sells loses its price entity but keeps an in stock one, off; it stays
+        if the feed later drops the fuel. A followed station missing from the answer keeps its entities.
+        """
+        pairs = []
+        data = self.data or {}
+        for station_id in self.stations:
+            station = data.get(station_id)
+            for fuel in self.fuels:
+                pair = (station_id, fuel)
+                if station is not None:
+                    keep = fuel in station["fuels"] or pair in self.registered_in_stock
+                else:
+                    keep = pair in self.registered_fuels or pair in self.registered_in_stock
+                if keep:
+                    pairs.append(pair)
         return pairs
 
     @callback
