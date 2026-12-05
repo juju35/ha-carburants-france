@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .api import CarburantsApi
+from .api import CarburantsApi, sold_fuels
 from .brands import async_enrich
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
@@ -255,15 +255,25 @@ FUEL_ENTITY_KINDS = ("best", "low_price", "target")
 
 
 def _async_remove_orphans(hass: HomeAssistant, entry: CarburantsConfigEntry) -> None:
-    """Drop the entities and devices of stations and fuels no longer followed."""
+    """Drop the entities and devices of stations and fuels no longer followed, or no longer sold.
+
+    A fuel in definitive shortage gets no entity at setup: its entities from before are dropped
+    too, rather than left in the registry as "no longer provided".
+    """
     entry_id = entry.entry_id
     stations = {int(s[ST_ID]) for s in entry.options.get(CONF_STATIONS, [])}
     fuels = set(entry.options.get(CONF_FUELS, DEFAULT_FUELS))
+    data = entry.runtime_data.data or {}
     entity_registry = er.async_get(hass)
     for reg_entry in er.async_entries_for_config_entry(entity_registry, entry_id):
         parsed = parse_station_unique_id(entry_id, reg_entry.unique_id)
         if parsed:
-            orphan = parsed[0] not in stations or parsed[1] not in fuels
+            station_id, fuel = parsed[:2]
+            orphan = (
+                station_id not in stations
+                or fuel not in fuels
+                or (station_id in data and fuel not in sold_fuels(data[station_id]))
+            )
         else:
             # Per-fuel entities of the entry: best price, low price, target price.
             orphan = any(

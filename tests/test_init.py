@@ -1109,6 +1109,52 @@ async def test_entities_for_station_missing_at_startup(hass, aioclient_mock, ent
     assert hass.states.get("binary_sensor.totalenergies_rennes_e10_in_stock").state == "on"
 
 
+async def test_definitive_shortage_removes_entities(hass, aioclient_mock, entry):
+    """A fuel the station stops selling loses its entities at once, and gets them back if sold again."""
+    from homeassistant.helpers import entity_registry as er
+
+    await _setup(hass, aioclient_mock, entry)
+    ent_reg = er.async_get(hass)
+    assert hass.states.get("sensor.totalenergies_rennes_sp98").state == "2.3"
+
+    gone = {**STATION_A, "sp98_prix": None, "sp98_rupture_type": "definitive", "sp98_rupture_debut": UPDATED_B}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_RECORDS, json={"total_count": 2, "results": [gone, STATION_B]})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    for entity_id in ("sensor.totalenergies_rennes_sp98", "binary_sensor.totalenergies_rennes_sp98_in_stock"):
+        assert ent_reg.async_get(entity_id) is None
+        assert hass.states.get(entity_id) is None
+    assert hass.states.get("sensor.totalenergies_rennes_gazole").state == "2.399"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_RECORDS, json={"total_count": 2, "results": [STATION_A, STATION_B]})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.totalenergies_rennes_sp98").state == "2.3"
+    assert hass.states.get("binary_sensor.totalenergies_rennes_sp98_in_stock").state == "on"
+
+
+async def test_definitive_shortage_at_startup_drops_registered_entities(hass, aioclient_mock, entry):
+    """Entities of a fuel in definitive shortage at setup are dropped, not left as "no longer provided"."""
+    from homeassistant.helpers import entity_registry as er
+
+    await _setup(hass, aioclient_mock, entry)
+    ent_reg = er.async_get(hass)
+    assert ent_reg.async_get("sensor.totalenergies_rennes_sp98") is not None
+
+    gone = {**STATION_A, "sp98_prix": None, "sp98_rupture_type": "definitive", "sp98_rupture_debut": UPDATED_B}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_RECORDS, json={"total_count": 2, "results": [gone, STATION_B]})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert ent_reg.async_get("sensor.totalenergies_rennes_sp98") is None
+    assert ent_reg.async_get("binary_sensor.totalenergies_rennes_sp98_in_stock") is None
+    assert hass.states.get("sensor.totalenergies_rennes_sp98") is None
+    # A station missing from the answer still keeps its entities.
+    assert ent_reg.async_get("sensor.leclerc_rennes_sp98") is not None
+
+
 async def test_brand_lookup_does_not_reload(hass, aioclient_mock, entry):
     """The background brand lookup updates names in place, without a second API call or a reload."""
     from homeassistant.helpers import device_registry as dr
