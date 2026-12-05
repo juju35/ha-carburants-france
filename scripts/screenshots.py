@@ -846,7 +846,10 @@ def map_context(browser):
 def main():
     out_dir = ROOT / "screenshots"
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        # --disable-partial-raster: whole tiles are redrawn, so anti-aliased edges never depend on the frames before.
+        browser = p.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM") or None, args=["--disable-partial-raster"]
+        )
         context = browser.new_context(
             device_scale_factor=2, viewport={"width": 1000, "height": 2400}, locale="en-US", timezone_id="Europe/Paris"
         )
