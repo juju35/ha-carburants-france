@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -57,20 +58,32 @@ def async_track_station_entities(
 
     Built from the followed stations and the known fuels, not only from the first answer:
     a station missing from the feed at startup keeps its entities (unavailable), and a fuel
-    a station starts selling gets its entities at the next update, without a reload.
+    a station starts selling gets its entities at the next update, without a reload. A fuel
+    the station stops selling (definitive shortage) loses its entities at the next update;
+    they come back if it sells it again.
     """
     coordinator = entry.runtime_data
-    added: set[tuple[int, str]] = set()
+    added: dict[tuple[int, str], Entity] = {}
 
     @callback
-    def add_new() -> None:
-        new = [pair for pair in coordinator.entity_pairs() if pair not in added]
+    def sync() -> None:
+        pairs = coordinator.entity_pairs()
+        data = coordinator.data or {}
+        # Only a station in the answer says what it no longer sells; a missing one keeps its entities.
+        gone = [pair for pair in added if pair not in pairs and pair[0] in data]
+        if gone:
+            registry = er.async_get(coordinator.hass)
+            for pair in gone:
+                entity_id = added.pop(pair).entity_id
+                if entity_id and registry.async_get(entity_id):
+                    registry.async_remove(entity_id)
+        new = {pair: factory(coordinator, *pair) for pair in pairs if pair not in added}
         if new:
             added.update(new)
-            async_add_entities([factory(coordinator, station_id, fuel) for station_id, fuel in new])
+            async_add_entities(list(new.values()))
 
-    add_new()
-    entry.async_on_unload(coordinator.async_add_listener(add_new))
+    sync()
+    entry.async_on_unload(coordinator.async_add_listener(sync))
 
 
 class StationFuelEntity(CoordinatorEntity[CarburantsCoordinator]):
