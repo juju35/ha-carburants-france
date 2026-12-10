@@ -285,7 +285,8 @@ export function carbFitPill(card, root) {
 export function carbObserve(card) {
   if (typeof ResizeObserver === 'function') {
     card._resize = card._resize || new ResizeObserver((entries) => {
-      const w = Math.round(entries[entries.length - 1].contentRect.width);
+      // The exact width: a CSS breakpoint crossed by a fraction of a pixel changes the header too.
+      const w = entries[entries.length - 1].contentRect.width;
       if (w === card._fitWidth) return;
       card._fitWidth = w;
       cancelAnimationFrame(card._fitFrame);

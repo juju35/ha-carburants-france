@@ -66,7 +66,7 @@ export function pickerDefine(tag, Card, options) {
   return customElements.define(tag, lazy, options);
 }
 
-export var CARBURANTS_CARD_VERSION = '1.17.8';
+export var CARBURANTS_CARD_VERSION = '1.17.9';
 
 // The government open data page the prices come from.
 export var CARBURANTS_SOURCE_URL = 'https://data.economie.gouv.fr/explore/assets/prix-des-carburants-en-france-flux-instantane-v2/view/';
