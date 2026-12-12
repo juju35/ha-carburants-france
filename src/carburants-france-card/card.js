@@ -514,13 +514,16 @@ export class CarburantsFranceCard extends HTMLElement {
       '.details tr.today td { font-weight: 500; }',
       '.services { display: flex; flex-wrap: wrap; gap: 4px; }',
       '.services span { border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 500; background: var(--secondary-background-color, rgba(127,127,127,.12)); color: var(--secondary-text-color); }',
-      '.directions { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 14px; border-radius: 10px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent); color: var(--primary-color, #03a9f4); text-decoration: none; font-weight: 500; font-size: 15px; }',
-      '.directions:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 24%, transparent); }',
-      '.directions ha-icon { --mdc-icon-size: 20px; }',
-      '.footer { padding: 2px 12px 0; border-top: 1px solid var(--divider-color, rgba(0,0,0,.12)); }',
+      // The station's main action (ha-* charter): outlined in the accent colour on a see-through face, its icon in the accent.
+      '.directions { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; margin-top: 8px; padding: 5px 13px; border-radius: 18px; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-color, #03a9f4) 60%, transparent); color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, var(--primary-text-color, #212121)); text-decoration: none; font-weight: 500; font-size: 13px; }',
+      '.directions:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }',
+      '.directions ha-icon { --mdc-icon-size: 20px; color: var(--primary-color, #03a9f4); }',
+      '.footer { padding: 6px 12px 0; border-top: 1px solid var(--divider-color, rgba(0,0,0,.12)); }',
       '.footer[hidden] { display: none; }',
-      '.toggle { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; font-weight: 500; padding: 4px 0; border: none; background: none; color: var(--primary-color); cursor: pointer; }',
-      '.toggle ha-icon { --mdc-icon-size: 18px; }',
+      // No filled button (ha-* charter): an outline on a see-through face, 1 px of padding less for the same height.
+      '.toggle { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; font: inherit; font-size: 13px; font-weight: 500; padding: 3px 11px; border-radius: 18px; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color: var(--primary-text-color); cursor: pointer; }',
+      '.toggle:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }',
+      '.toggle ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }',
       // Narrow card (half a Sections view section): the fuel tiles wrap two or one per row under the station instead of
       // overflowing, the opening status goes under the name (which keeps the whole width) and wraps, so do the hours. !important: the tile columns are an inline style (carbFuelColumns).
       '@container carb-card (max-width: 299px) { .fuels { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; margin-left: 0; } .details { margin-left: 0; } .line1 { flex-flow: column nowrap; align-items: stretch; gap: 0; } .opening { white-space: normal; } .fuel.empty { display: none; } }',

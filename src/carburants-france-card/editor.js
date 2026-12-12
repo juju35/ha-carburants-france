@@ -31,8 +31,9 @@ export class CarburantsFranceCardEditor extends HTMLElement {
   }
 
   // A new schema array re-renders ha-form: only when it changes, not on every hass update.
+  // Read at each render: the labels follow the `language` option picked in this editor.
   _setSchema() {
-    carbSetSchema(this._form, this._schema());
+    carbSetSchema(this._form, this._schema(), (field) => CarburantsI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name);
   }
 
   _fuelOptions() {
@@ -96,8 +97,6 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement('ha-form');
-      // Read at each render: the labels follow the `language` option picked in this editor.
-      this._form.computeLabel = (field) => CarburantsI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name;
       this._form.addEventListener('value-changed', this._valueChanged.bind(this));
       this.appendChild(this._form);
     }

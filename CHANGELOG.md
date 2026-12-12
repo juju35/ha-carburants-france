@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.10 - 2026-12-12
+
+### Fixes
+- Cards: a card built while its language file was loading, before being attached to the page (masonry view, cached view, cold start of the iOS app), is redrawn once the file is in instead of staying in English. A file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is fetched as soon as the card loads, along with the page's.
+- Visual editors: field labels are translated again with the choices once the language's file is in.
+- Cards: no filled button, like the other ha-* cards — "Directions" (list card and map popup) outlined in the accent colour on a see-through face, the show / hide stations button outlined, 18 px radius, 13 px medium text; the map's button keeps the card background under its outline.
+
 ## 1.17.9 - 2026-12-10
 
 ### Fixes

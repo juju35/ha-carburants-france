@@ -220,6 +220,38 @@ test('carbSetSchema only hands ha-form a schema that changed', () => {
   assert.equal(sets, 2);
 });
 
+test('carbSetSchema sets the labels again with a schema whose translations changed (language loaded late)', () => {
+  const form = {};
+  const en = [{ name: 'language', selector: { select: { options: [{ value: '', label: 'Automatic' }] } } }];
+  const fr = [{ name: 'language', selector: { select: { options: [{ value: '', label: 'Automatique' }] } } }];
+  const first = () => 'Language';
+  carbSetSchema(form, en, first);
+  assert.equal(form.computeLabel, first);
+  // Same schema: neither is set again.
+  carbSetSchema(form, en, () => 'Langue');
+  assert.equal(form.computeLabel, first);
+  // The language's file is in: a new schema, a new label function.
+  const next = () => 'Langue';
+  carbSetSchema(form, fr, next);
+  assert.equal(form.schema, fr);
+  assert.equal(form.computeLabel, next);
+});
+
+test('charter: no filled button — outlines on see-through faces, the main action in the accent colour', () => {
+  const css = CarburantsFranceCard._styles() + CarburantsFranceMapCard._styles();
+  for (const [, sel, body] of css.matchAll(/([^{}]*(?:button|\.toggle|\.directions|\.pdir)[^{}]*)\{([^}]*)\}/g)) {
+    // Hover tints, the frosted buttons of the banner, and the map's floating tools (the card's background) aside.
+    if (/:hover|\.banner|carb-toggle|leaflet-bar|leaflet-popup-close/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.match(bg[1].trim(), /^(none|transparent)$/, `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  assert.match(css, /\.toggle \{[^}]*border-radius: 18px;[^}]*border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(css, /\.directions \{[^}]*border: 1px solid color-mix\(in srgb, var\(--primary-color, #03a9f4\) 60%, transparent\)/);
+  assert.match(css, /a\.pdir \{[^}]*border-radius: 18px/);
+  assert.match(css, /\.carb-toggle \{[^}]*border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(css, /\.fuel \{[^}]*border-radius: 10px/);
+});
+
 test('detaching the map card leaves the pseudo full screen (iOS) for good', () => {
   const classes = new Set(['fullscreen', 'pseudo']);
   const haCard = { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } };
