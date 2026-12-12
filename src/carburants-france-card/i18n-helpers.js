@@ -135,10 +135,13 @@ export function carbToggleLabel(t, showAll, hidden) {
 }
 
 // Gives ha-form a schema only when it differs from the current one (the fuels follow the entity).
-export function carbSetSchema(form, schema) {
+// The schema carries translated texts: it is set again when they change too (the language's translations may load
+// after a first render in English, scripts/i18n-split.mjs), with a new label function so the field names follow.
+export function carbSetSchema(form, schema, label) {
   var key = JSON.stringify(schema);
   if (form._carbSchemaKey === key) return;
   form._carbSchemaKey = key;
+  if (label) form.computeLabel = label;
   form.schema = schema;
 }
 

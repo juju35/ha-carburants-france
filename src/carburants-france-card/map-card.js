@@ -1231,8 +1231,9 @@ export class CarburantsFranceMapCard extends HTMLElement {
       '.popup .nodata { color: var(--secondary-text-color, #727272); }',
       // "Show the out of stock stations": a pill at the bottom left of the map.
       '.leaflet-bottom.leaflet-left .carb-toggle { margin: 0 0 8px 10px; }',
-      '.carb-toggle { font: inherit; font-size: 12px; font-weight: 500; height: 30px; padding: 0 12px; border-radius: 15px; border: 0; background: color-mix(in srgb, var(--card-background-color, #fff) 95%, transparent); color: var(--primary-color, #03a9f4); box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }',
-      '.carb-toggle:hover { background: var(--card-background-color, #fff); }',
+      // A tool floating over the map (ha-* charter): the card's background for legibility, the outline of the buttons.
+      '.carb-toggle { box-sizing: border-box; font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 11px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background: color-mix(in srgb, var(--card-background-color, #fff) 95%, transparent); color: var(--primary-text-color, #212121); box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; }',
+      '.carb-toggle:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, var(--card-background-color, #fff)); border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }',
       '.carb-toggle[hidden] { display: none; }',
       // "Locate me" in the tools: tinted when on, pulsing while the position is looked up.
       '.leaflet-bar a.locate { flex: none; color: var(--primary-color, #03a9f4); }',
@@ -1262,9 +1263,10 @@ export class CarburantsFranceMapCard extends HTMLElement {
       '.me { position: absolute; transform: translate(-50%, -50%); width: 16px; height: 16px; border-radius: 50%; background: var(--primary-color, #03a9f4); border: 3px solid #fff; box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary-color, #03a9f4) 25%, transparent), 0 1px 4px rgba(0,0,0,.35); }',
       '.pfollowed { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; color: var(--primary-color, #03a9f4); --mdc-icon-size: 14px; }',
       // Leaflet colours every link in the map: the selector must outrank '.leaflet-container a'.
-      '.leaflet-container a.pdir { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 8px 14px; border-radius: 10px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent); color: var(--primary-color, #03a9f4); text-decoration: none; font-weight: 500; font-size: 14px; }',
-      '.leaflet-container a.pdir:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 24%, transparent); }',
-      '.pdir ha-icon { --mdc-icon-size: 18px; }',
+      // The popup's action (ha-* charter): outlined in the accent colour on a see-through face, its icon in the accent.
+      '.leaflet-container a.pdir { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; margin-top: 10px; padding: 7px 13px; border-radius: 18px; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-color, #03a9f4) 60%, transparent); color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, var(--primary-text-color, #212121)); text-decoration: none; font-weight: 500; font-size: 13px; }',
+      '.leaflet-container a.pdir:hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }',
+      '.pdir ha-icon { --mdc-icon-size: 18px; color: var(--primary-color, #03a9f4); }',
       // Last, so that it outranks the rules above. Reduced motion: no pulse; a dimmed icon still says the position is being looked up.
       `@media (prefers-reduced-motion: reduce) { .locate.busy ha-icon { animation: none; opacity: .5; } ${CARBURANTS_SCENE_REDUCED} }`,
     ].join('\n');
@@ -1289,8 +1291,9 @@ export class CarburantsFranceMapCardEditor extends HTMLElement {
   }
   // jscpd:ignore-end
 
+  // Read at each render: the labels follow the `language` option picked in this editor.
   _setSchema() {
-    carbSetSchema(this._form, this._schema());
+    carbSetSchema(this._form, this._schema(), (field) => CarburantsMapI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name);
   }
 
   _schema() {
@@ -1355,8 +1358,6 @@ export class CarburantsFranceMapCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement('ha-form');
-      // Read at each render: the labels follow the `language` option picked in this editor.
-      this._form.computeLabel = (field) => CarburantsMapI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name;
       this._form.addEventListener('value-changed', this._valueChanged.bind(this));
       this.appendChild(this._form);
     }
