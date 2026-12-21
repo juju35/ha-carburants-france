@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'отново налично',
     since: 'от',
     out_since: 'Изчерпано · {s}',
+    full_tank: 'Приблизителна цена за пълен резервоар',
     best: 'Най-добра цена',
     hours: 'Работно време',
     services: 'Услуги',

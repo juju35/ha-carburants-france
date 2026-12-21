@@ -21,6 +21,7 @@ export default {
     no_price_hint: 'No price nor shortage published yet',
     rupture_ended: 'shortage lifted',
     since: 'since',
+    full_tank: 'Estimated full tank cost',
     best: 'Best price',
     hours: 'Opening hours',
     services: 'Services',

@@ -22,6 +22,7 @@ export default {
     no_price_hint: 'Ainda não foi publicado preço nem rutura',
     rupture_ended: 'rutura terminada',
     since: 'desde',
+    full_tank: 'Custo estimado de um depósito cheio',
     best: 'Melhor preço',
     hours: 'Horário',
     services: 'Serviços',

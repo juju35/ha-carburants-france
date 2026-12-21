@@ -24,6 +24,7 @@ export default {
     rupture_ended: 'opäť dostupné',
     since: 'od',
     out_since: 'Vypredané · {s}',
+    full_tank: 'Odhadovaná cena plnej nádrže',
     best: 'Najlepšia cena',
     hours: 'Otváracie hodiny',
     services: 'Služby',

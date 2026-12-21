@@ -22,6 +22,7 @@ export default {
     no_price_hint: 'Još nisu objavljeni ni cena ni nestašica',
     rupture_ended: 'nestašica okončana',
     since: 'od',
+    full_tank: 'Procenjena cena punog rezervoara',
     best: 'Najbolja cena',
     hours: 'Radno vreme',
     services: 'Usluge',

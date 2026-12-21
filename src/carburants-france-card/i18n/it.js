@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'esaurimento terminato',
     since: 'da',
     out_since: 'Esaurito · {s}',
+    full_tank: 'Costo stimato del pieno',
     best: 'Miglior prezzo',
     hours: 'Orari',
     services: 'Servizi',

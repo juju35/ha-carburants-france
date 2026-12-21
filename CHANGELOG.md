@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.0 - 2026-12-21
+
+### Features
+- Show the estimated full tank cost above each available fuel on the stations card and highlight the cheapest fill per fuel when tank capacity is set (#98).
+
 ## 1.18.0 - 2026-12-13
 
 ### Features

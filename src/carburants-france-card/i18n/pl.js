@@ -24,6 +24,7 @@ export default {
     rupture_ended: 'znów dostępne',
     since: 'od',
     out_since: 'Brak paliwa · {s}',
+    full_tank: 'Szacowany koszt pełnego baku',
     best: 'Najlepsza cena',
     hours: 'Godziny otwarcia',
     services: 'Usługi',

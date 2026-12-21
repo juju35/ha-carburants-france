@@ -81,6 +81,10 @@ def _age_days(fuel: dict[str, Any]) -> int | None:
     return None if age is None else int(age)
 
 
+def _full_tank_cost(capacity: float, price: float) -> float:
+    return round(capacity * price, 2)
+
+
 def card_station(station: dict[str, Any], fuels: list[str]) -> dict[str, Any]:
     """A station as the cards read it (Stations sensor, nearby search)."""
     return {
@@ -202,7 +206,7 @@ class FullTankSensor(CoordinatorEntity[CarburantsCoordinator], SensorEntity):
         capacity = self.coordinator.tank_capacity
         if not best or not capacity:
             return None
-        return round(capacity * best["fuels"][self.fuel]["price"], 2)
+        return _full_tank_cost(capacity, best["fuels"][self.fuel]["price"])
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -239,7 +243,13 @@ class StationsSensor(CoordinatorEntity[CarburantsCoordinator], SensorEntity):
         for station_id in self.coordinator.stations:
             station = (self.coordinator.data or {}).get(station_id)
             if station:
-                stations.append(card_station(station, fuels))
+                card = card_station(station, fuels)
+                if capacity := self.coordinator.tank_capacity:
+                    for key, fuel in card["fuels"].items():
+                        if fuel["available"]:
+                            cost = _full_tank_cost(capacity, fuel["price"])
+                            card["fuels"][key] = {**fuel, "full_tank": cost}
+                stations.append(card)
         return {
             "config_entry_id": self.coordinator.config_entry.entry_id,
             "fuels": [{"key": k, "name": FUELS[k]} for k in fuels],

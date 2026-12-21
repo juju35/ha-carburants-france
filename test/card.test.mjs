@@ -780,13 +780,13 @@ test('the station count is singular for 1 in every language, and Serbian has its
 });
 
 // The list card's header and list, rendered for a sensor state (stub shadow root, as listCard).
-const listFor = (state, lang = 'en') => {
+const listFor = (state, lang = 'en', config = {}) => {
   const node = () => ({ innerHTML: '', hidden: false, querySelector: () => null, querySelectorAll: () => [] });
   const parts = { '.header': node(), '.list': node(), '.footer': node() };
   const card = Object.assign(Object.create(CarburantsFranceCard.prototype), {
     _root: { querySelector: (sel) => parts[sel] ?? null, activeElement: null },
   });
-  card.setConfig({ entity: 'sensor.x', language: lang, show_logo: false });
+  card.setConfig({ entity: 'sensor.x', language: lang, show_logo: false, ...config });
   card.hass = { language: 'en', states: { 'sensor.x': state } };
   // The stations count, or the data's state, is in the status pill after the title.
   const sub = parts['.header'].innerHTML.match(/<span class="st-text">([^<]*)<\/span>/)?.[1];
@@ -1209,4 +1209,59 @@ test('the map popup shows a fuel in definitive shortage as out of stock', () => 
   } };
   const html = popup(1, s, carbBestPrices([s], fuels));
   assert.match(html, /<span class="out">out<\/span>/);
+});
+
+test('full tank costs appear above available fuels with a minimum per fuel', () => {
+  const a = station(1, 1.8, 1.7);
+  const b = station(2, 1.75, null);
+  const render = () => listFor({ state: '2', attributes: {
+    fuels: fuels.map((f) => ({ ...f, name: f.key })), stations: [a, b],
+  } }, 'fr').list;
+  assert.doesNotMatch(render(), /tank-cost/);
+  a.fuels.gazole.full_tank = 90;
+  a.fuels.e10.full_tank = 85;
+  b.fuels.gazole.full_tank = 87.5;
+  const html = render();
+  assert.match(html, /class="tank-cost"[^€]*90,00\s€<\/div><div class="fuel"/);
+  assert.match(html, /class="tank-cost lowest"[^€]*85,00\s€/);
+  assert.match(html, /class="tank-cost lowest"[^€]*87,50\s€/);
+  assert.equal(html.match(/tank-cost/g).length, 3);
+});
+
+const tankList = (prices, config = {}) => listFor({
+  state: String(prices.length),
+  attributes: {
+    fuels: [{ key: 'gazole', name: 'Gazole' }],
+    stations: prices.map((price, i) => {
+      const row = station(i + 1, price, null);
+      row.fuels.gazole.full_tank = price * 50;
+      return row;
+    }),
+  },
+}, 'fr', { sort: 'config', ...config }).list;
+
+test('a hidden cheapest station does not promote a more expensive fill', () => {
+  const html = tankList([1.8, 1.9, 1.7], { max_stations: 2 });
+  assert.equal(html.match(/tank-cost/g).length, 2);
+  assert.doesNotMatch(html, /tank-cost lowest|fuel best|85,00/);
+  assert.match(html, /aria-label="Coût estimé du plein · Gazole"/);
+});
+
+test('tied fills share the accessible best price label unless highlighting is off', () => {
+  const prices = [1.7, 1.8, 1.7];
+  const html = tankList(prices);
+  assert.equal(html.match(/tank-cost lowest/g).length, 2);
+  assert.equal(html.match(/aria-label="Coût estimé du plein · Gazole · Meilleur prix"/g).length, 2);
+  const plain = tankList(prices, { highlight_best: false });
+  assert.doesNotMatch(plain, /tank-cost lowest|fuel best|Meilleur prix/);
+  assert.equal(plain.match(/tank-cost/g).length, 3);
+});
+
+test('both price formats follow a locale change on the same card', () => {
+  const card = Object.assign(Object.create(CarburantsFranceCard.prototype), { _locale: () => 'fr' });
+  assert.match(card._price(1.7), /1,700/);
+  assert.match(card._price(85, true), /85,00/);
+  card._locale = () => 'en-US';
+  assert.match(card._price(1.7), /1\.700/);
+  assert.equal(card._price(85, true), '€85.00');
 });

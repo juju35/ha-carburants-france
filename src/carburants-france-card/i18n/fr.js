@@ -21,6 +21,7 @@ export default {
     no_price_hint: 'Ni prix ni rupture publiés pour l\'instant',
     rupture_ended: 'rupture levée',
     since: 'depuis',
+    full_tank: 'Coût estimé du plein',
     best: 'Meilleur prix',
     hours: 'Horaires',
     services: 'Services',
