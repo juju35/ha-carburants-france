@@ -34,6 +34,7 @@ export class CarburantsFranceCard extends HTMLElement {
 
   setConfig(config) {
     this._config = Object.assign({}, CARBURANTS_DEFAULTS, config || {});
+    this._vehicleIndex = 0;
     // show_title / show_subtitle: the header's title / subtitle, hidden by the stylesheet
     this.toggleAttribute?.('hide-title', config.show_title === false);
     this.toggleAttribute?.('hide-subtitle', config.show_subtitle === false);
@@ -55,7 +56,10 @@ export class CarburantsFranceCard extends HTMLElement {
     var night = carbIsNight(hass, this._config);
     // language: auto follows the Home Assistant language (and region, for numbers), which can change without a reload.
     var locale = carbLocale(hass, this._config?.language);
-    if (first || st !== this._lastState || dark !== this._darkMode || night !== this._night || locale !== this._renderedLocale) {
+    var level = hass.states[this._vehicle()?.level_entity];
+    var levelChanged = level !== this._level;
+    this._level = level;
+    if (levelChanged || first || st !== this._lastState || dark !== this._darkMode || night !== this._night || locale !== this._renderedLocale) {
       this._lastState = st;
       this._darkMode = dark;
       this._night = night;
@@ -125,7 +129,7 @@ export class CarburantsFranceCard extends HTMLElement {
     this._root = this.attachShadow({ mode: 'open' });
     this._root.innerHTML =
       '<style>' + CarburantsFranceCard._styles() + '</style>' +
-      '<ha-card><div class="header"></div><div class="list"></div><div class="footer" hidden></div></ha-card>';
+      '<ha-card><div class="header"></div><div class="vehicle" hidden></div><div class="list"></div><div class="footer" hidden></div></ha-card>';
     this._root.querySelector('.list').addEventListener('click', this._onListClick.bind(this));
     this._root.querySelector('.list').addEventListener('keydown', this._onListKey.bind(this));
     this._root.querySelector('.list').addEventListener('error', this._onLogoError.bind(this), true);
@@ -136,8 +140,58 @@ export class CarburantsFranceCard extends HTMLElement {
     }.bind(this));
   }
 
+  _vehicles() {
+    var rows = this._config?.vehicles;
+    return Array.isArray(rows) ? rows.filter(v => v?.name?.trim?.() && v.fuel &&
+      Number.isFinite(v.capacity) && v.capacity > 0) : [];
+  }
+
+  _vehicle() {
+    return this._vehicles()[this._vehicleIndex || 0];
+  }
+
+  _litres(v) {
+    if (!v.level_entity) return v.capacity;
+    var sensor = this._hass.states[v.level_entity];
+    var unit = sensor?.attributes?.unit_of_measurement;
+    var n = Number(sensor?.state);
+    if (!sensor?.state?.trim() || !Number.isFinite(n) || n < 0) return null;
+    if (unit === '%' && n <= 100) return v.capacity * (100 - n) / 100;
+    if (['L', 'l'].includes(unit) && n <= v.capacity) return v.capacity - n;
+    return null;
+  }
+
+  _vehicleBar(v, litres) {
+    var bar = this._root.querySelector('.vehicle');
+    if (!bar) return;
+    bar.hidden = !v;
+    if (!v) return;
+    var rows = this._vehicles();
+    var fr = carbLang(this._hass, this._config.language) === 'fr';
+    var title = rows.length === 1 ? carbEsc(v.name) :
+      '<select style="max-width:100%;font:inherit;color:inherit;background:var(--card-background-color)" aria-label="' +
+      (fr ? 'Véhicule' : 'Vehicle') + '">' + rows.map((row, i) =>
+        '<option value="' + i + '"' + (row === v ? ' selected' : '') + '>' + carbEsc(row.name) + '</option>').join('') + '</select>';
+    var info = litres == null ? (fr ? 'Niveau indisponible' : 'Level unavailable') :
+      (v.level_entity ? (fr ? 'À ajouter' : 'To add') : (fr ? 'Plein' : 'Full tank')) +
+      ' · ' + litres.toLocaleString(this._locale(), { maximumFractionDigits: 2 }) + ' L';
+    var html = '<div style="padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+      title + '<span style="margin-inline-start:auto">' + info + '</span></div>';
+    if (html === this._vehicleHtml) return;
+    this._vehicleHtml = html;
+    bar.innerHTML = html;
+    bar.onchange = ev => {
+      this._vehicleIndex = Number(ev.target.value);
+      this._level = this._hass.states[this._vehicle()?.level_entity];
+      this._render();
+      bar.querySelector('select')?.focus({ preventScroll: true });
+    };
+  }
+
   _fuels() {
     var all = (this._lastState?.attributes.fuels) || [];
+    var vehicle = this._config.vehicles && this._vehicle();
+    if (vehicle) return all.filter(f => f.key === vehicle.fuel);
     var wanted = this._config.fuels;
     if (!Array.isArray(wanted) || !wanted.length) return all;
     return all.filter((f) => wanted.indexOf(f.key) !== -1);
@@ -148,6 +202,9 @@ export class CarburantsFranceCard extends HTMLElement {
     this._ensureShell();
     var t = this._t();
     var st = this._lastState;
+    var vehicle = this._vehicle();
+    var litres = vehicle && this._litres(vehicle);
+    this._vehicleBar(vehicle, litres);
     var header = this._root.querySelector('.header');
     var list = this._root.querySelector('.list');
     var title = this._config.title || t.default_title;
@@ -168,6 +225,16 @@ export class CarburantsFranceCard extends HTMLElement {
 
     var fuels = this._fuels();
     var all = st.attributes.stations || [];
+    if (vehicle) {
+      var key = vehicle.fuel;
+      all = all.map(row => {
+        var fuel = row.fuels?.[key];
+        if (!fuel) return row;
+        var cost = litres == null || !Number.isFinite(fuel.price) ? null :
+          Math.round((fuel.price * litres + 1e-10) * 100) / 100;
+        return { ...row, fuels: { ...row.fuels, [key]: { ...fuel, full_tank: cost } } };
+      });
+    }
     var best = carbBestPrices(all, fuels);
     var visible = carbVisibleStations(all, fuels, this._config, this._showAll);
     var hidden = visible.hidden;
@@ -272,7 +339,7 @@ export class CarburantsFranceCard extends HTMLElement {
       return da - db;
     };
     if (sort === 'distance') return stations.sort(byDistance);
-    var key = this._config.sort_fuel || (fuels[0]?.key);
+    var key = this._vehicle()?.fuel || this._config.sort_fuel || (fuels[0]?.key);
     return stations.sort((a, b) => {
       var fa = a.fuels?.[key], fb = b.fuels?.[key];
       var pa = fa?.available ? fa.price : Infinity, pb = fb?.available ? fb.price : Infinity;

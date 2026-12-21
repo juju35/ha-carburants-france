@@ -25,6 +25,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     if (this._form) {
       this._form.hass = hass;
       this._setSchema();
+      this._renderVehicles();
     } else {
       this._render();
     }
@@ -104,6 +105,68 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     this._setSchema();
     // Show the defaults as set, so the toggles match what the card does.
     this._form.data = Object.assign(this._defaults(), this._config);
+    this._renderVehicles();
+  }
+
+  _saveVehicles(rows) {
+    var config = { ...this._config };
+    if (rows.length) config.vehicles = rows;
+    else delete config.vehicles;
+    this._valueChanged({ detail: { value: config } });
+    this._render();
+  }
+
+  _renderVehicles() {
+    if (this.constructor.mini) return;
+    var rows = Array.isArray(this._config.vehicles) ? this._config.vehicles : [];
+    var lang = carbLang(this._hass, this._config.language);
+    var fuels = this._fuelOptions();
+    var key = JSON.stringify([lang, fuels, rows.length]);
+    if (this._vehicleKey !== key) {
+      this._vehicleKey = key;
+      var labels = lang === 'fr' ?
+        { title: 'Mes véhicules', name: 'Nom du véhicule', fuel: 'Carburant', capacity: 'Capacité du réservoir', level_entity: 'Niveau restant (% ou L, facultatif)', add: '+ Ajouter un véhicule', remove: 'Supprimer' } :
+        { title: 'My vehicles', name: 'Vehicle name', fuel: 'Fuel', capacity: 'Tank capacity', level_entity: 'Remaining level (% or L, optional)', add: '+ Add vehicle', remove: 'Remove' };
+      if (!this._garage) {
+        this._garage = document.createElement('section');
+        this.prepend(this._garage);
+      }
+      var heading = document.createElement('h3');
+      heading.textContent = labels.title;
+      this._garage.replaceChildren(heading);
+      var button = (text, action) => {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'background:transparent;color:var(--primary-color);border:0;padding:12px;cursor:pointer;font:inherit';
+        b.textContent = text;
+        b.onclick = action;
+        this._garage.appendChild(b);
+      };
+      this._vehicleForms = rows.map((row, i) => {
+        var form = document.createElement('ha-form');
+        form.computeLabel = field => labels[field.name];
+        form.schema = [
+          { name: 'name', required: true, selector: { text: {} } },
+          { name: 'fuel', required: true, selector: { select: { mode: 'dropdown', options: fuels } } },
+          { name: 'capacity', required: true, selector: { number: { min: 0.1, step: 0.1, mode: 'box', unit_of_measurement: 'L' } } },
+          { name: 'level_entity', selector: { entity: { domain: 'sensor' } } },
+        ];
+        form.addEventListener('value-changed', ev => {
+          ev.stopPropagation();
+          var next = this._config.vehicles.slice();
+          next[i] = ev.detail.value;
+          this._saveVehicles(next);
+        });
+        this._garage.appendChild(form);
+        button(labels.remove, () => this._saveVehicles(this._config.vehicles.filter((_, n) => n !== i)));
+        return form;
+      });
+      button(labels.add, () => this._saveVehicles([...(this._config.vehicles || []), {}]));
+    }
+    this._vehicleForms.forEach((form, i) => {
+      form.hass = this._hass;
+      form.data = rows[i];
+    });
   }
 
   _valueChanged(ev) {
@@ -117,7 +180,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     if (Array.isArray(value.fuels) && !value.fuels.length) delete value.fuels;
     var rebuild = value.entity !== this._config.entity || value.language !== this._config.language;
     this._config = value;
-    if (rebuild) this._setSchema();
+    if (rebuild) this._render();
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: value }, bubbles: true, composed: true }));
   }
 }

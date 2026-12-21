@@ -1265,3 +1265,47 @@ test('both price formats follow a locale change on the same card', () => {
   assert.match(card._price(1.7), /1\.700/);
   assert.equal(card._price(85, true), '€85.00');
 });
+
+test('vehicle capacity replaces global cost without exposing other fuels', () => {
+  const vehicles = [{ name: 'Clio', capacity: 42, fuel: 'gazole' }];
+  const html = tankList([1.8, 1.7], { vehicles });
+  assert.match(html, /71,40/);
+  assert.doesNotMatch(html, /85,00/);
+});
+
+test('vehicle level accepts litres and percent, rejects unavailable values', () => {
+  const card = Object.create(CarburantsFranceCard.prototype);
+  const v = { capacity: 40, level_entity: 'sensor.level' };
+  const level = { state: '25', attributes: { unit_of_measurement: '%' } };
+  card._hass = { states: { 'sensor.level': level } };
+  assert.equal(card._litres(v), 30);
+  level.attributes.unit_of_measurement = 'L';
+  assert.equal(card._litres(v), 15);
+  level.state = 'unavailable';
+  assert.equal(card._litres(v), null);
+});
+
+test('switching vehicles and updating only the level refreshes the estimate', () => {
+  const part = () => ({ querySelector: () => null, querySelectorAll: () => [] });
+  const parts = { '.header': part(), '.vehicle': part(), '.list': part(), '.footer': part() };
+  const card = Object.assign(Object.create(CarburantsFranceCard.prototype), {
+    _root: { querySelector: sel => parts[sel] ?? null },
+  });
+  const row = station(1, 1.8, 1.7);
+  const state = { state: '1', attributes: { fuels: fuels.map(f => ({ ...f, name: f.key })), stations: [row] } };
+  card.setConfig({ entity: 'sensor.x', language: 'fr', show_logo: false, vehicles: [
+    { name: 'A', fuel: 'gazole', capacity: 50 },
+    { name: 'B', fuel: 'e10', capacity: 40, level_entity: 'sensor.level' },
+  ] });
+  const update = value => { card.hass = { states: { 'sensor.x': state,
+    'sensor.level': { state: value, attributes: { unit_of_measurement: '%' } } } }; };
+  update('25');
+  assert.match(parts['.list'].innerHTML, /90,00/);
+  parts['.vehicle'].onchange({ target: { value: '1' } });
+  assert.match(parts['.list'].innerHTML, /51,00/);
+  update('50');
+  assert.match(parts['.list'].innerHTML, /34,00/);
+  update('unknown');
+  assert.doesNotMatch(parts['.list'].innerHTML, /tank-cost/);
+  assert.equal(row.fuels.e10.full_tank, undefined);
+});
