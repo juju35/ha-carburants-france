@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.0 - 2026-12-21
+
+### Features
+- Stations card: set your vehicles in the visual editor (name, fuel and tank capacity) and switch between them on the card; the browser remembers the choice (#98). Cards without a vehicle keep the Tank capacity entity.
+- Stations card: an optional fuel level sensor per vehicle (% or L remaining) estimates the cost of the top-up instead of a full tank.
+
 ## 1.19.0 - 2026-12-21
 
 ### Features
