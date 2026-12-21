@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# The HA test harness patches habluetooth.util.recover_adapter, removed in 10.
+habluetooth==9.0.0
