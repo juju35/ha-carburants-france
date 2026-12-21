@@ -141,7 +141,7 @@ type: custom:carburants-france-card
 | `show_hours` | `true` | Open, closed, 24/7 or 24/7 automatic pump, with the closing or opening time, in the station's local time (mainland France, or the overseas department's time zone) |
 | `show_updated` | `true` | Age of each price |
 | `show_out_of_stock` | `true` | Show fuels in shortage, temporary or permanent |
-| `highlight_best` | `true` | Best price of each fuel in green with a star |
+| `highlight_best` | `true` | Best price of each fuel in green with a star. Set Tank capacity to show the estimated cost of a full tank above each available fuel tile, with the cheapest fill in green |
 | `show_refresh` | `true` | Refresh button |
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |
 | `illustration` | `true` | Illustrated header (see below); `false` keeps the classic header |

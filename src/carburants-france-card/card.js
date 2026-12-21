@@ -173,6 +173,7 @@ export class CarburantsFranceCard extends HTMLElement {
     var hidden = visible.hidden;
     var stations = this._sorted(visible.shown, fuels);
     if (this._config.max_stations > 0) stations = stations.slice(0, this._config.max_stations);
+    var bestTank = carbBestPrices(stations, fuels, 'full_tank');
     var footer = this._root.querySelector('.footer');
     if (footer.hidden !== !hidden) footer.hidden = !hidden;
     var footerHtml = hidden
@@ -212,7 +213,7 @@ export class CarburantsFranceCard extends HTMLElement {
 
     var now = new Date();
     var listHtml = stations.length
-      ? stations.map((s) => this._renderStation(s, fuels, best, t, now, stations.length > 1)).join('')
+      ? stations.map((s) => this._renderStation(s, fuels, best, t, now, stations.length > 1, bestTank)).join('')
       : `<div class="empty">${carbEsc(hidden ? t.all_out : unavailable ? t.unavailable_hint : t.empty)}</div>`;
     // The minute timer only refreshes the relative ages and the opening status: when nothing
     // changed, leave the DOM alone (keeps a text selection, no listeners to re-attach).
@@ -298,7 +299,7 @@ export class CarburantsFranceCard extends HTMLElement {
     return `${new Intl.NumberFormat(this._locale(), { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} €`;
   }
 
-  _renderStation(s, fuels, best, t, now, many) {
+  _renderStation(s, fuels, best, t, now, many, bestTank) {
     var cfg = this._config;
     var id = String(s.station_id);
     var expanded = this._expandedId === id;
@@ -335,11 +336,15 @@ export class CarburantsFranceCard extends HTMLElement {
       }
       // Same criterion as the map card: more than one station actually shown.
       var isBest = cfg.highlight_best && best[f.key] === fuel.price && many;
-      return '<div class="fuel' + (isBest ? ' best' : '') + '"' + (isBest ? ` title="${carbEsc(t.best)}"` : '') + '>' +
+      var tile = '<div class="fuel' + (isBest ? ' best' : '') + '"' + (isBest ? ` title="${carbEsc(t.best)}"` : '') + '>' +
         '<span class="fname">' + carbFuelBadge(f.key, f.name) + (isBest ? ' <ha-icon icon="mdi:star"></ha-icon>' : '') + '</span>' +
         '<span class="fprice">' + this._price(fuel.price) + '</span>' +
         (cfg.show_updated ? `<span class="fage">${carbEsc(carbRelative(fuel.updated, this._locale()))}</span>` : '') +
         '</div>';
+      if (!Number.isFinite(fuel.full_tank)) return tile;
+      var lowest = cfg.highlight_best && many && bestTank[f.key] === fuel.full_tank;
+      var total = new Intl.NumberFormat(this._locale(), { style: 'currency', currency: 'EUR' }).format(fuel.full_tank);
+      return `<div class="tank-tile"><div class="tank-cost${lowest ? ' lowest' : ''}"><ha-icon icon="mdi:gas-station"></ha-icon>${total}</div>${tile}</div>`;
     });
     var chips = chipList.join('');
     var hasChips = chipList.some((c) => c !== slot);
@@ -489,6 +494,10 @@ export class CarburantsFranceCard extends HTMLElement {
       '.chevron { flex: none; color: var(--secondary-text-color); --mdc-icon-size: 20px; transition: transform .2s ease; }',
       '.chevron.closed { transform: rotate(-90deg); }',
       '.fuels { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 6px 0 0 46px; }',
+      '.tank-tile { display: grid; grid-template-rows: auto 1fr; min-width: 0; gap: 3px; }',
+      '.tank-cost { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }',
+      '.tank-cost ha-icon { --mdc-icon-size: 14px; }',
+      '.tank-cost.lowest { color: var(--carb-success-text); font-weight: 700; }',
       '.fuel { display: grid; flex-direction: column; padding: 4px 8px; border-radius: 10px; background: var(--secondary-background-color, rgba(127,127,127,.08)); border: 1px solid transparent; grid-template-columns: auto auto; justify-content: space-between; align-items: center; column-gap: 4px; row-gap: 2px; }',
       '.fname { font-size: 11px; color: var(--secondary-text-color); display: flex; align-items: center; gap: 3px; grid-column: 1; grid-row: 1; white-space: nowrap; }',
       '.fname ha-icon { --mdc-icon-size: 12px; }',

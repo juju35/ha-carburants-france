@@ -1210,3 +1210,20 @@ test('the map popup shows a fuel in definitive shortage as out of stock', () => 
   const html = popup(1, s, carbBestPrices([s], fuels));
   assert.match(html, /<span class="out">out<\/span>/);
 });
+
+test('full tank costs appear above available fuels with a minimum per fuel', () => {
+  const a = station(1, 1.8, 1.7);
+  const b = station(2, 1.75, null);
+  const render = () => listFor({ state: '2', attributes: {
+    fuels: fuels.map((f) => ({ ...f, name: f.key })), stations: [a, b],
+  } }, 'fr').list;
+  assert.doesNotMatch(render(), /tank-cost/);
+  a.fuels.gazole.full_tank = 90;
+  a.fuels.e10.full_tank = 85;
+  b.fuels.gazole.full_tank = 87.5;
+  const html = render();
+  assert.match(html, /class="tank-cost">.*?90,00\s€<\/div><div class="fuel"/);
+  assert.match(html, /class="tank-cost lowest">[^€]*85,00\s€/);
+  assert.match(html, /class="tank-cost lowest">[^€]*87,50\s€/);
+  assert.equal(html.match(/tank-cost/g).length, 3);
+});

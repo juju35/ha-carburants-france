@@ -1496,6 +1496,12 @@ TANK = "number.carburants_tank_capacity"
 
 async def test_full_tank_cost_follows_the_capacity_and_the_best_price(hass, aioclient_mock, entry):
     await _setup(hass, aioclient_mock, entry)
+
+    def card_costs():
+        stations = hass.states.get("sensor.carburants_stations").attributes["stations"]
+        return [s["fuels"]["gazole"].get("full_tank") for s in stations]
+
+    assert not any(card_costs())
     # Unknown until the capacity is set.
     assert hass.states.get(TANK).state == "unknown"
     assert hass.states.get(FULL).state == "unknown"
@@ -1505,11 +1511,13 @@ async def test_full_tank_cost_follows_the_capacity_and_the_best_price(hass, aioc
     # Best gazole price: 2.25 €/L at Leclerc.
     assert float(state.state) == 123.75
     assert state.attributes["unit_of_measurement"] == "EUR"
+    assert min(card_costs()) == 123.75
     assert state.attributes["tank_capacity"] == 55
     assert state.attributes["price"] == 2.25
 
     # 0 clears it.
     await hass.services.async_call("number", "set_value", {"entity_id": TANK, "value": 0}, blocking=True)
+    assert not any(card_costs())
     assert hass.states.get(FULL).state == "unknown"
 
 

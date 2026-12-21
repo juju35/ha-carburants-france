@@ -97,12 +97,13 @@ export function carbAllOut(station, fuels) {
 }
 
 // Lowest price in stock per fuel key, over the given stations.
-export function carbBestPrices(stations, fuels) {
+export function carbBestPrices(stations, fuels, field = 'price') {
   var best = {};
   fuels.forEach((f) => {
     stations.forEach((s) => {
       var fuel = s.fuels?.[f.key];
-      if (fuel?.available && (best[f.key] == null || fuel.price < best[f.key])) best[f.key] = fuel.price;
+      var value = fuel?.[field];
+      if (fuel?.available && Number.isFinite(value) && (best[f.key] == null || value < best[f.key])) best[f.key] = value;
     });
   });
   return best;
