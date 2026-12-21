@@ -141,6 +141,7 @@ type: custom:carburants-france-card
 | `show_hours` | `true` | Open, closed, 24/7 or 24/7 automatic pump, with the closing or opening time, in the station's local time (mainland France, or the overseas department's time zone) |
 | `show_updated` | `true` | Age of each price |
 | `show_out_of_stock` | `true` | Show fuels in shortage, temporary or permanent |
+| `vehicles` | `[]` | List card only. Add vehicles in the visual editor. Each needs a `name`, `fuel` key and `capacity` in litres. The selected vehicle overrides the fuel filter, sort fuel and global tank size. An optional `level_entity` sensor (% or L remaining) estimates the top-up instead. Invalid levels hide the estimate. The first vehicle is selected initially. The browser remembers the choice per user, dashboard view, card title, entity and vehicle list. Incomplete edits stay in the editor until the required fields are filled. |
 | `highlight_best` | `true` | Best price of each fuel in green with a star. Set Tank capacity to show the estimated cost of a full tank above each available fuel tile, with the cheapest fill in green. Both comparisons include all tracked stations, even those hidden by `max_stations` |
 | `show_refresh` | `true` | Refresh button |
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |

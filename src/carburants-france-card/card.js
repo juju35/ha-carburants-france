@@ -5,6 +5,16 @@ import { CARBURANTS_BADGE_STYLES, carbFuelBadge, carbOpening, carbRelative, carb
 import { CARBURANTS_SCENE_REDUCED, CARBURANTS_SCENE_STYLE, CARBURANTS_STATUS_STYLE, carbBanner, carbFitPill, carbIsNight, carbMorph, carbObserve, carbPill, carbPillLabel, carbStatus, carbTotemRows, carbUid } from "./illustrated-header.js";
 import { CarburantsI18n } from "./i18n/strings.js";
 
+// YAML may quote a numeric capacity. Reject empty, non-decimal and non-positive values.
+export function carbVehicle(row) {
+  if (typeof row?.name !== 'string' || !row.name.trim() ||
+      typeof row.fuel !== 'string' || !row.fuel.trim()) return null;
+  var capacity = row.capacity;
+  if (typeof capacity === 'string' && /^\d+(?:\.\d+)?$/.test(capacity.trim())) capacity = Number(capacity);
+  if (!Number.isFinite(capacity) || capacity <= 0) return null;
+  return { ...row, capacity };
+}
+
 export class CarburantsFranceCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement('carburants-france-card-editor');
@@ -34,6 +44,9 @@ export class CarburantsFranceCard extends HTMLElement {
 
   setConfig(config) {
     this._config = Object.assign({}, CARBURANTS_DEFAULTS, config || {});
+    this._rows = Array.isArray(config?.vehicles) ? config.vehicles.map(carbVehicle).filter(Boolean) : [];
+    this._vehicleIndex = 0;
+    this._vehicleKey = null;
     // show_title / show_subtitle: the header's title / subtitle, hidden by the stylesheet
     this.toggleAttribute?.('hide-title', config.show_title === false);
     this.toggleAttribute?.('hide-subtitle', config.show_subtitle === false);
@@ -42,7 +55,10 @@ export class CarburantsFranceCard extends HTMLElement {
     // Read the current state now: a config change must redraw at once, not at the next hass update.
     this._lastState = this._hass && this._entityId() ? this._hass.states[this._entityId()] || null : null;
     this._renderedLocale = this._hass ? carbLocale(this._hass, this._config.language) : undefined;
-    if (this._hass) this._render();
+    if (this._hass) {
+      this._level = this._hass.states[this._vehicle()?.level_entity];
+      this._render();
+    }
   }
 
   set hass(hass) {
@@ -55,7 +71,10 @@ export class CarburantsFranceCard extends HTMLElement {
     var night = carbIsNight(hass, this._config);
     // language: auto follows the Home Assistant language (and region, for numbers), which can change without a reload.
     var locale = carbLocale(hass, this._config?.language);
-    if (first || st !== this._lastState || dark !== this._darkMode || night !== this._night || locale !== this._renderedLocale) {
+    var level = hass.states[this._vehicle()?.level_entity];
+    var levelChanged = level !== this._level;
+    this._level = level;
+    if (levelChanged || first || st !== this._lastState || dark !== this._darkMode || night !== this._night || locale !== this._renderedLocale) {
       this._lastState = st;
       this._darkMode = dark;
       this._night = night;
@@ -125,7 +144,7 @@ export class CarburantsFranceCard extends HTMLElement {
     this._root = this.attachShadow({ mode: 'open' });
     this._root.innerHTML =
       '<style>' + CarburantsFranceCard._styles() + '</style>' +
-      '<ha-card><div class="header"></div><div class="list"></div><div class="footer" hidden></div></ha-card>';
+      '<ha-card><div class="header"></div><div class="vehicle" hidden></div><div class="list"></div><div class="footer" hidden></div></ha-card>';
     this._root.querySelector('.list').addEventListener('click', this._onListClick.bind(this));
     this._root.querySelector('.list').addEventListener('keydown', this._onListKey.bind(this));
     this._root.querySelector('.list').addEventListener('error', this._onLogoError.bind(this), true);
@@ -136,8 +155,84 @@ export class CarburantsFranceCard extends HTMLElement {
     }.bind(this));
   }
 
+  _vehicle() {
+    if (!this._rows?.length) return null;
+    if (this._rows.length > 1 && this._hass && !this._vehicleKey) {
+      // Scope the preference to this browser, dashboard view, user and vehicle list.
+      this._vehicleKey = 'carburants:vehicle:' + JSON.stringify([
+        window.location?.pathname, this._hass.user?.id, this._config.entity, this._config.title,
+        this._rows.map(v => [v.name, v.fuel, v.capacity, v.level_entity]),
+      ]);
+      try {
+        var index = Number(window.localStorage?.getItem(this._vehicleKey));
+        if (Number.isInteger(index) && this._rows[index]) this._vehicleIndex = index;
+      } catch { /* Storage may be disabled. */ }
+    }
+    return this._rows[this._vehicleIndex];
+  }
+
+  _chooseVehicle(index) {
+    if (!this._rows[index]) return;
+    this._vehicleIndex = index;
+    try {
+      window.localStorage?.setItem(this._vehicleKey, String(index));
+    } catch { /* Keep the choice in memory. */ }
+    this._level = this._hass.states[this._vehicle()?.level_entity];
+    this._render();
+  }
+
+  _litres(v) {
+    if (!v.level_entity) return v.capacity;
+    var sensor = this._hass.states[v.level_entity];
+    var unit = sensor?.attributes?.unit_of_measurement;
+    var n = Number(sensor?.state);
+    if (!sensor?.state?.trim() || !Number.isFinite(n) || n < 0) return null;
+    if (unit === '%' && n <= 100) return v.capacity * (100 - n) / 100;
+    if (['L', 'l'].includes(unit) && n <= v.capacity) return v.capacity - n;
+    return null;
+  }
+
+  _vehicleBar(v, litres) {
+    var bar = this._root.querySelector('.vehicle');
+    if (!bar) return;
+    bar.hidden = !v;
+    if (!v) return;
+    var t = this._t().vehicle;
+    var info = litres == null ? t.unknown : (v.level_entity ? t.add_litres : t.full) +
+      ' · ' + litres.toLocaleString(this._locale(), { maximumFractionDigits: 2 }) + ' L';
+    var key = JSON.stringify([this._rows, t.title]);
+    if (key !== this._vehicleHtml) {
+      this._vehicleHtml = key;
+      bar.replaceChildren();
+      if (this._rows.length === 1) {
+        bar.textContent = v.name;
+      } else {
+        var group = document.createElement('div');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', t.title);
+        this._rows.forEach((row, i) => {
+          var button = document.createElement('ha-button');
+          button.textContent = row.name;
+          button.onclick = () => this._chooseVehicle(i);
+          group.appendChild(button);
+        });
+        bar.appendChild(group);
+      }
+      this._volume = document.createElement('span');
+      this._volume.setAttribute('aria-live', 'polite');
+      bar.appendChild(this._volume);
+    }
+    bar.querySelectorAll('ha-button').forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === this._vehicleIndex));
+      button.setAttribute('appearance', i === this._vehicleIndex ? 'filled' : 'plain');
+    });
+    this._volume.textContent = info;
+  }
+
   _fuels() {
     var all = (this._lastState?.attributes.fuels) || [];
+    var vehicle = this._config.vehicles && this._vehicle();
+    if (vehicle) return all.filter(f => f.key === vehicle.fuel);
     var wanted = this._config.fuels;
     if (!Array.isArray(wanted) || !wanted.length) return all;
     return all.filter((f) => wanted.indexOf(f.key) !== -1);
@@ -148,6 +243,9 @@ export class CarburantsFranceCard extends HTMLElement {
     this._ensureShell();
     var t = this._t();
     var st = this._lastState;
+    var vehicle = this._vehicle();
+    var litres = vehicle && this._litres(vehicle);
+    this._vehicleBar(vehicle, litres);
     var header = this._root.querySelector('.header');
     var list = this._root.querySelector('.list');
     var title = this._config.title || t.default_title;
@@ -155,19 +253,32 @@ export class CarburantsFranceCard extends HTMLElement {
     var refreshTitle = this._refreshError ? `${t.refresh_failed} ${this._refreshError}` : t.refresh;
     header.classList?.toggle('illus', this._config.illustration !== false);
 
-    if (!st) {
+    var fuels = this._fuels();
+    var missingFuel = st && !carbUnavailable(st) && vehicle && !fuels.length;
+    var invalid = Array.isArray(this._config.vehicles) && this._config.vehicles.length && !vehicle;
+    if (!st || missingFuel || invalid) {
+      var message = !st ? t.no_entity : invalid ? t.vehicle.incomplete : t.vehicle.missing;
       this._headerHtml = null;
       this._listHtml = null;
       carbMorph(header, this._headerMarkup({ title: title, status: 'off', pill: t.unavailable, tools: this._zoomButton() }));
       carbFitPill(this, this._root);
-      carbMorph(list, `<div class="empty">${carbEsc(t.no_entity)}</div>`);
+      carbMorph(list, `<div class="empty">${carbEsc(message)}</div>`);
       this._footerHtml = null;
       this._root.querySelector('.footer').hidden = true;
       return;
     }
 
-    var fuels = this._fuels();
     var all = st.attributes.stations || [];
+    if (vehicle) {
+      var key = vehicle.fuel;
+      all = all.map(row => {
+        var fuel = row.fuels?.[key];
+        if (!fuel) return row;
+        var cost = litres == null || !Number.isFinite(fuel.price) ? null :
+          Math.round((fuel.price * litres + 1e-10) * 100) / 100;
+        return { ...row, fuels: { ...row.fuels, [key]: { ...fuel, full_tank: cost } } };
+      });
+    }
     var best = carbBestPrices(all, fuels);
     var visible = carbVisibleStations(all, fuels, this._config, this._showAll);
     var hidden = visible.hidden;
@@ -272,7 +383,7 @@ export class CarburantsFranceCard extends HTMLElement {
       return da - db;
     };
     if (sort === 'distance') return stations.sort(byDistance);
-    var key = this._config.sort_fuel || (fuels[0]?.key);
+    var key = this._vehicle()?.fuel || this._config.sort_fuel || (fuels[0]?.key);
     return stations.sort((a, b) => {
       var fa = a.fuels?.[key], fb = b.fuels?.[key];
       var pa = fa?.available ? fa.price : Infinity, pb = fb?.available ? fb.price : Infinity;
@@ -354,7 +465,8 @@ export class CarburantsFranceCard extends HTMLElement {
       if (!Number.isFinite(fuel.full_tank)) return tile;
       var lowest = cfg.highlight_best && many && bestTank[f.key] === fuel.full_tank;
       var total = this._price(fuel.full_tank, true);
-      var label = carbEsc(`${t.full_tank} · ${f.name}${lowest ? ' · ' + t.best : ''}`);
+      var costLabel = this._vehicle()?.level_entity ? t.vehicle.top_up : t.full_tank;
+      var label = carbEsc(`${costLabel} · ${f.name}${lowest ? ' · ' + t.best : ''}`);
       return `<div class="tank-tile"><div class="tank-cost${lowest ? ' lowest' : ''}" role="group" aria-label="${label}" title="${label}"><ha-icon aria-hidden="true" icon="mdi:gas-station"></ha-icon>${total}</div>${tile}</div>`;
     });
     var chips = chipList.join('');
@@ -462,6 +574,9 @@ export class CarburantsFranceCard extends HTMLElement {
       'ha-card { padding: 0 0 8px; overflow: hidden; container: carb-card / inline-size; }',
       // Icon 12 px from the top and left edges; the first station's own 8 px padding sets the body 8 px below.
       // Narrow card: the title keeps the icon and 5 letters; below that the refresh button wraps instead of leaving the card.
+      '.vehicle:not([hidden]), .vehicle [role=group] { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }',
+      '.vehicle:not([hidden]) { padding:12px 16px; overflow-wrap:anywhere; }',
+      '.vehicle span { margin-inline-start:auto; }',
       '.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 12px 12px 0; }',
       // Illustrated header: the banner edge to edge, the first station 8 px below it.
       '.header.illus { display: block; padding: 0 0 4px; }',

@@ -2,7 +2,7 @@
 import { CARBURANTS_CARD_VERSION, pickerDefine } from "./card-picker.js";
 import { CARBURANTS_DEFAULTS, CARBURANTS_MINI_DEFAULTS, carbLang, carbLanguageOptions, carbSetSchema } from "./i18n-helpers.js";
 import { carbIllustrationThemes } from "./illustrated-header.js";
-import { CarburantsFranceCard } from "./card.js";
+import { CarburantsFranceCard, carbVehicle } from "./card.js";
 import { CarburantsI18n } from "./i18n/strings.js";
 
 export class CarburantsFranceCardEditor extends HTMLElement {
@@ -16,6 +16,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
+    if (JSON.stringify(this._config?.vehicles) !== JSON.stringify(config.vehicles)) this._drafts = null;
     this._config = Object.assign({}, config);
     this._render();
   }
@@ -25,6 +26,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     if (this._form) {
       this._form.hass = hass;
       this._setSchema();
+      this._renderVehicles();
     } else {
       this._render();
     }
@@ -104,6 +106,85 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     this._setSchema();
     // Show the defaults as set, so the toggles match what the card does.
     this._form.data = Object.assign(this._defaults(), this._config);
+    this._renderVehicles();
+  }
+
+  _saveVehicles(drafts) {
+    // Preserve the last saved value while a required field is being edited.
+    // Other vehicles can still be saved or removed independently.
+    this._drafts = drafts;
+    var rows = drafts.map(d => d.saved).filter(Boolean);
+    if (JSON.stringify(rows) === JSON.stringify(this._config.vehicles || [])) {
+      this._renderVehicles();
+      return;
+    }
+    var config = { ...this._config };
+    if (rows.length) config.vehicles = rows;
+    else delete config.vehicles;
+    this._valueChanged({ detail: { value: config } });
+    this._render();
+  }
+
+  _renderVehicles() {
+    if (this.constructor.mini) return;
+    if (!this._drafts) {
+      var configured = Array.isArray(this._config.vehicles) ? this._config.vehicles : [];
+      this._drafts = configured.map(row => ({ data: carbVehicle(row) || row || {}, saved: row }));
+    }
+    var rows = this._drafts;
+    var lang = carbLang(this._hass, this._config.language);
+    var fuels = this._fuelOptions();
+    var labels = CarburantsI18n[lang].vehicle;
+    var key = JSON.stringify([labels, fuels, rows.length]);
+    if (this._vehicleKey !== key) {
+      this._vehicleKey = key;
+      if (!this._garage) {
+        this._garage = document.createElement('section');
+        this.prepend(this._garage);
+      }
+      var heading = document.createElement('h3');
+      heading.textContent = labels.title;
+      this._garage.replaceChildren(heading);
+      var button = (text, action) => {
+        var b = document.createElement('ha-button');
+        b.setAttribute('appearance', 'plain');
+        b.textContent = text;
+        b.onclick = action;
+        this._garage.appendChild(b);
+      };
+      this._vehicleForms = rows.map((row, i) => {
+        var form = document.createElement('ha-form');
+        form.computeLabel = field => labels[field.name];
+        form.schema = [
+          { name: 'name', required: true, selector: { text: {} } },
+          { name: 'fuel', required: true, selector: { select: { mode: 'dropdown', options: fuels } } },
+          { name: 'capacity', required: true, selector: { number: { min: 0.1, step: 0.1, mode: 'box', unit_of_measurement: 'L' } } },
+          { name: 'level_entity', selector: { entity: { domain: 'sensor' } } },
+        ];
+        form.addEventListener('value-changed', ev => {
+          ev.stopPropagation();
+          var next = this._drafts.slice();
+          var data = ev.detail.value;
+          next[i] = { data, saved: carbVehicle(data) || next[i].saved };
+          this._saveVehicles(next);
+        });
+        this._garage.appendChild(form);
+        form.warning = document.createElement('ha-alert');
+        form.warning.setAttribute('alert-type', 'warning');
+        this._garage.appendChild(form.warning);
+        button(labels.remove, () => this._saveVehicles(this._drafts.filter((_, n) => n !== i)));
+        return form;
+      });
+      button(labels.add, () => this._saveVehicles([...this._drafts, { data: {} }]));
+    }
+    this._vehicleForms.forEach((form, i) => {
+      form.hass = this._hass;
+      var v = carbVehicle(rows[i].data);
+      form.data = rows[i].data;
+      var missing = v && fuels.length && !fuels.some(f => f.value === v.fuel);
+      form.warning.hidden = !!v && !missing;
+      form.warning.textContent = missing ? labels.missing : labels.incomplete;
+    });
   }
 
   _valueChanged(ev) {
@@ -117,7 +198,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
     if (Array.isArray(value.fuels) && !value.fuels.length) delete value.fuels;
     var rebuild = value.entity !== this._config.entity || value.language !== this._config.language;
     this._config = value;
-    if (rebuild) this._setSchema();
+    if (rebuild) this._render();
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: value }, bubbles: true, composed: true }));
   }
 }
