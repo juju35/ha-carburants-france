@@ -1285,9 +1285,35 @@ test('vehicle level accepts litres and percent, rejects unavailable values', () 
   assert.equal(card._litres(v), null);
 });
 
-test('switching vehicles and updating only the level refreshes the estimate', () => {
+function vehicleDom(t) {
+  function element(tag) {
+    return {
+      tag, children: [], attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; },
+      appendChild(child) { this.children.push(child); },
+      replaceChildren(...children) { this.children = children; },
+      addEventListener(event, fn) { this[event] = fn; },
+      querySelectorAll(name) {
+        return this.children.flatMap(c => c.tag === name ? [c] : c.querySelectorAll(name));
+      },
+    };
+  }
+  const storage = new Map();
+  context.document.createElement = element;
+  context.window.localStorage = { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) };
+  context.CustomEvent = class { constructor(type, options) { this.type = type; this.detail = options.detail; } };
+  t.after(() => {
+    delete context.document.createElement;
+    delete context.window.localStorage;
+    delete context.CustomEvent;
+  });
+  return element;
+}
+
+test('switching vehicles and updating only the level refreshes the estimate', t => {
+  const element = vehicleDom(t);
   const part = () => ({ querySelector: () => null, querySelectorAll: () => [] });
-  const parts = { '.header': part(), '.vehicle': part(), '.list': part(), '.footer': part() };
+  const parts = { '.header': part(), '.vehicle': element('div'), '.list': part(), '.footer': part() };
   const card = Object.assign(Object.create(CarburantsFranceCard.prototype), {
     _root: { querySelector: sel => parts[sel] ?? null },
   });
@@ -1301,11 +1327,64 @@ test('switching vehicles and updating only the level refreshes the estimate', ()
     'sensor.level': { state: value, attributes: { unit_of_measurement: '%' } } } }; };
   update('25');
   assert.match(parts['.list'].innerHTML, /90,00/);
-  parts['.vehicle'].onchange({ target: { value: '1' } });
+  const buttons = parts['.vehicle'].querySelectorAll('ha-button');
+  buttons[1].onclick();
+  assert.equal(buttons[1].attrs['aria-pressed'], 'true');
+  assert.match(parts['.list'].innerHTML, /Coût estimé du complément/);
+  card.setConfig(card._config);
+  assert.equal(card._vehicle().name, 'B');
   assert.match(parts['.list'].innerHTML, /51,00/);
   update('50');
   assert.match(parts['.list'].innerHTML, /34,00/);
   update('unknown');
   assert.doesNotMatch(parts['.list'].innerHTML, /tank-cost/);
   assert.equal(row.fuels.e10.full_tank, undefined);
+});
+
+test('quoted YAML capacities override global costs and invalid vehicles explain the problem', () => {
+  const render = (capacity, fuel = 'gazole') => tankList([1.8], { vehicles: [{ name: 'A', capacity, fuel }] });
+  assert.match(render('40'), /72,00/);
+  for (const bad of [false, true, ' ', '40L', -1, 0, 'Infinity']) {
+    assert.match(render(bad), /capacité positive/);
+  }
+  const missing = render(40, 'e10');
+  assert.match(missing, /carburant n’est pas suivi/);
+  assert.doesNotMatch(missing, /rupture|90,00/);
+});
+
+test('vehicle editor keeps drafts local, edits, warns about untracked fuels and removes rows', t => {
+  const element = vehicleDom(t);
+  const changes = [];
+  const editor = Object.assign(Object.create(CarburantsFranceCardEditor.prototype), element('editor'), {
+    prepend(child) { this.children.unshift(child); },
+    dispatchEvent(ev) {
+      changes.push(ev.detail.config);
+      this.setConfig(ev.detail.config);
+    },
+  });
+  editor.setConfig({ entity: 'sensor.x', language: 'fr', title: 'Stations' });
+  editor.hass = { states: { 'sensor.x': { attributes: { fuels: [{ key: 'gazole', name: 'Gazole' }] } } } };
+  const buttons = () => editor.querySelectorAll('ha-button');
+  const change = (i, value) => editor._vehicleForms[i]['value-changed']({ stopPropagation() {}, detail: { value } });
+  buttons().at(-1).onclick();
+  change(0, { name: 'A' });
+  assert.equal(changes.length, 0);
+  assert.equal(editor._vehicleForms[0].warning.hidden, false);
+  const row = { name: 'A', fuel: 'gazole', capacity: 40 };
+  change(0, row);
+  assert.equal(changes.at(-1).vehicles[0].capacity, 40);
+  assert.equal(editor._vehicleForms[0].warning.hidden, true);
+  buttons().at(-1).onclick();
+  change(1, { ...row, name: 'B', fuel: 'e10' });
+  assert.match(editor._vehicleForms[1].warning.textContent, /pas suivi/);
+  change(0, { ...row, name: '' });
+  change(1, { ...row, name: 'B', capacity: 55 });
+  assert.equal(changes.at(-1).vehicles[0].name, 'A');
+  assert.equal(changes.at(-1).vehicles[1].capacity, 55);
+  assert.equal(editor._vehicleForms[0].data.name, '');
+  buttons()[0].onclick();
+  assert.equal(changes.at(-1).vehicles[0].name, 'B');
+  buttons()[0].onclick();
+  assert.equal(changes.at(-1).vehicles, undefined);
+  assert.equal(changes.at(-1).title, 'Stations');
 });
