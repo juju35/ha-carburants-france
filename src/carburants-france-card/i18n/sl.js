@@ -25,6 +25,7 @@ export default {
     rupture_ended: 'spet na voljo',
     since: 'od',
     out_since: 'Ni na zalogi · {s}',
+    full_tank: 'Ocenjena cena polnega rezervoarja',
     best: 'Najboljša cena',
     hours: 'Delovni čas',
     services: 'Storitve',

@@ -24,6 +24,7 @@ export default {
     rupture_ended: 'din nou disponibil',
     since: 'din',
     out_since: 'Epuizat · {s}',
+    full_tank: 'Costul estimat al unui plin',
     best: 'Cel mai bun preț',
     hours: 'Program',
     services: 'Servicii',

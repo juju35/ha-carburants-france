@@ -21,6 +21,7 @@ export default {
     no_price_hint: 'Aún no se ha publicado ni precio ni desabastecimiento',
     rupture_ended: 'desabastecimiento terminado',
     since: 'desde',
+    full_tank: 'Coste estimado de llenar el depósito',
     best: 'Mejor precio',
     hours: 'Horario',
     services: 'Servicios',

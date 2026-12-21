@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'tilgængelig igen',
     since: 'siden',
     out_since: 'Udsolgt · {s}',
+    full_tank: 'Anslået pris for en fuld tank',
     best: 'Bedste pris',
     hours: 'Åbningstider',
     services: 'Tjenester',

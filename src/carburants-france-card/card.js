@@ -173,7 +173,7 @@ export class CarburantsFranceCard extends HTMLElement {
     var hidden = visible.hidden;
     var stations = this._sorted(visible.shown, fuels);
     if (this._config.max_stations > 0) stations = stations.slice(0, this._config.max_stations);
-    var bestTank = carbBestPrices(stations, fuels, 'full_tank');
+    var bestTank = carbBestPrices(all, fuels, 'full_tank');
     var footer = this._root.querySelector('.footer');
     if (footer.hidden !== !hidden) footer.hidden = !hidden;
     var footerHtml = hidden
@@ -295,8 +295,18 @@ export class CarburantsFranceCard extends HTMLElement {
     return '<div class="logo badge neutral"><ha-icon icon="mdi:gas-station"></ha-icon></div>';
   }
 
-  _price(value) {
-    return `${new Intl.NumberFormat(this._locale(), { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} €`;
+  _price(value, fullTank = false) {
+    var locale = this._locale();
+    if (this._priceLocale !== locale) {
+      this._priceLocale = locale;
+      this._litreFormat = this._tankFormat = null;
+    }
+    if (fullTank) {
+      this._tankFormat ??= new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+      return this._tankFormat.format(value);
+    }
+    this._litreFormat ??= new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    return `${this._litreFormat.format(value)} €`;
   }
 
   _renderStation(s, fuels, best, t, now, many, bestTank) {
@@ -343,8 +353,9 @@ export class CarburantsFranceCard extends HTMLElement {
         '</div>';
       if (!Number.isFinite(fuel.full_tank)) return tile;
       var lowest = cfg.highlight_best && many && bestTank[f.key] === fuel.full_tank;
-      var total = new Intl.NumberFormat(this._locale(), { style: 'currency', currency: 'EUR' }).format(fuel.full_tank);
-      return `<div class="tank-tile"><div class="tank-cost${lowest ? ' lowest' : ''}"><ha-icon icon="mdi:gas-station"></ha-icon>${total}</div>${tile}</div>`;
+      var total = this._price(fuel.full_tank, true);
+      var label = carbEsc(`${t.full_tank} · ${f.name}${lowest ? ' · ' + t.best : ''}`);
+      return `<div class="tank-tile"><div class="tank-cost${lowest ? ' lowest' : ''}" role="group" aria-label="${label}" title="${label}"><ha-icon aria-hidden="true" icon="mdi:gas-station"></ha-icon>${total}</div>${tile}</div>`;
     });
     var chips = chipList.join('');
     var hasChips = chipList.some((c) => c !== slot);

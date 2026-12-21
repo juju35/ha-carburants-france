@@ -22,6 +22,7 @@ export default {
     rupture_ended: 'снова в наличии',
     since: 'с',
     out_since: 'Нет в наличии · {s}',
+    full_tank: 'Примерная стоимость полного бака',
     best: 'Лучшая цена',
     hours: 'Часы работы',
     services: 'Услуги',

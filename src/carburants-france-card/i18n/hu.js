@@ -22,6 +22,7 @@ export default {
     rupture_ended: 'újra kapható',
     since: 'óta',
     out_since: 'Kifogyott · {s}',
+    full_tank: 'Egy teli tank becsült ára',
     best: 'Legjobb ár',
     hours: 'Nyitvatartás',
     services: 'Szolgáltatások',

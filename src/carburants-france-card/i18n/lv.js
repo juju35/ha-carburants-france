@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'atkal pieejams',
     since: 'kopš',
     out_since: 'Nav pieejams · {s}',
+    full_tank: 'Paredzamās pilnas tvertnes izmaksas',
     best: 'Labākā cena',
     hours: 'Darba laiks',
     services: 'Pakalpojumi',

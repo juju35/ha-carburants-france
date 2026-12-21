@@ -21,6 +21,7 @@ export default {
     no_price_hint: 'Noch weder Preis noch Engpass veröffentlicht',
     rupture_ended: 'Engpass behoben',
     since: 'seit',
+    full_tank: 'Geschätzte Kosten einer Tankfüllung',
     best: 'Bester Preis',
     hours: 'Öffnungszeiten',
     services: 'Leistungen',

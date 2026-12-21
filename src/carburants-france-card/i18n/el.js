@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'ξανά διαθέσιμο',
     since: 'από',
     out_since: 'Εξαντλήθηκε · {s}',
+    full_tank: 'Εκτιμώμενο κόστος για γεμάτο ρεζερβουάρ',
     best: 'Καλύτερη τιμή',
     hours: 'Ωράριο',
     services: 'Υπηρεσίες',

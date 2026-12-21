@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'tekort opgeheven',
     since: 'sinds',
     out_since: 'Uitverkocht · {s}',
+    full_tank: 'Geschatte kosten van een volle tank',
     best: 'Beste prijs',
     hours: 'Openingstijden',
     services: 'Diensten',

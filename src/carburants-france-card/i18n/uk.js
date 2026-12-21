@@ -22,6 +22,7 @@ export default {
     rupture_ended: 'знову в наявності',
     since: 'з',
     out_since: 'Немає в наявності · {s}',
+    full_tank: 'Орієнтовна вартість повного бака',
     best: 'Найкраща ціна',
     hours: 'Години роботи',
     services: 'Послуги',

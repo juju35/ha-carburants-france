@@ -23,6 +23,7 @@ export default {
     rupture_ended: 'tillgängligt igen',
     since: 'sedan',
     out_since: 'Slut · {s}',
+    full_tank: 'Beräknad kostnad för full tank',
     best: 'Bästa pris',
     hours: 'Öppettider',
     services: 'Tjänster',
