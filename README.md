@@ -169,7 +169,7 @@ It takes every option of the list card (they apply to the full view), plus:
 
 | Option | Default | Description |
 |---|---|---|
-| `fuel` | `sort_fuel`, else the first fuel | Fuel whose cheapest price is shown |
+| `fuel` | `sort_fuel`, else the first of `fuels` | Fuel whose cheapest price is shown |
 | `zoom` | `true` | Detail button at the top right, which shows the full card |
 
 The compact view also uses the list card's `illustration` and `illustration_theme` (both): the same 90 px banner, with the price and the station on its sky and the station's brand logo on the icon; the totem shows the chosen fuel first.

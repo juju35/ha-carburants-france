@@ -1116,6 +1116,13 @@ test('mini card: the cheapest station and price of the chosen fuel, with its 40 
   assert.doesNotMatch(html, /class="zoom"/);
 });
 
+test('mini card: the first fuel of the fuels option by default (#103)', () => {
+  const html = (config) => miniHtml({ illustration: false, ...config }, miniState);
+  assert.equal(html({}), html({ fuel: 'gazole' }));
+  assert.notEqual(html({ fuels: ['e10', 'gazole'] }), html({}));
+  assert.equal(html({ fuels: ['e10', 'gazole'] }), html({ fuel: 'e10' }));
+});
+
 test('mini card: out of stock everywhere, unavailable sensor, no sensor', () => {
   const out = { ...miniState, attributes: { ...miniState.attributes, stations: [station(3, null, null)] } };
   assert.match(miniHtml({}, out), /class="fprice out">Out of stock/);
