@@ -129,7 +129,7 @@ type: custom:carburants-france-card
 | `show_title` | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | `true` | Show the subtitle under the title |
 | `language` | `auto` | Card language: `auto` (Home Assistant's), `en`, `fr`, `de`, `es`, `it`, `nl`, `pt` (European Portuguese), `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv`, `el`, `sr` (Serbian, Cyrillic) or `sr-Latn` (Serbian, Latin) |
-| `fuels` | all | Fuels shown, for example `[gazole, e10]` |
+| `fuels` | all | Fuels shown, in this order, for example `[sp98, e10, sp95]`. In the visual editor, drag the fuels to order them |
 | `sort` | `price` | `price`, `distance`, `name` or `config` (configuration order) |
 | `sort_fuel` | first fuel | Fuel used to sort by price |
 | `max_stations` | `0` | Maximum number of stations shown (`0` = all) |
@@ -169,7 +169,7 @@ It takes every option of the list card (they apply to the full view), plus:
 
 | Option | Default | Description |
 |---|---|---|
-| `fuel` | `sort_fuel`, else the first fuel | Fuel whose cheapest price is shown |
+| `fuel` | `sort_fuel`, else the first of `fuels` | Fuel whose cheapest price is shown |
 | `zoom` | `true` | Detail button at the top right, which shows the full card |
 
 The compact view also uses the list card's `illustration` and `illustration_theme` (both): the same 90 px banner, with the price and the station on its sky and the station's brand logo on the icon; the totem shows the chosen fuel first.

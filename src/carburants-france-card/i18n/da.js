@@ -54,7 +54,7 @@ export default {
     editor: {
       entity: 'Sensoren Tankstationer',
       title: 'Titel',
-      fuels: 'Viste brændstoffer (alle, hvis tom)',
+      fuels: 'Viste brændstoffer, i denne rækkefølge (alle, hvis tom)',
       sort: 'Sortering',
       sort_fuel: 'Brændstof til sortering efter pris',
       max_stations: 'Maksimalt antal tankstationer (0 = alle)',

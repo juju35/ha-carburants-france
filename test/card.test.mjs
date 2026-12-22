@@ -1116,6 +1116,13 @@ test('mini card: the cheapest station and price of the chosen fuel, with its 40 
   assert.doesNotMatch(html, /class="zoom"/);
 });
 
+test('mini card: the first fuel of the fuels option by default (#103)', () => {
+  const html = (config) => miniHtml({ illustration: false, ...config }, miniState);
+  assert.equal(html({}), html({ fuel: 'gazole' }));
+  assert.notEqual(html({ fuels: ['e10', 'gazole'] }), html({}));
+  assert.equal(html({ fuels: ['e10', 'gazole'] }), html({ fuel: 'e10' }));
+});
+
 test('mini card: out of stock everywhere, unavailable sensor, no sensor', () => {
   const out = { ...miniState, attributes: { ...miniState.attributes, stations: [station(3, null, null)] } };
   assert.match(miniHtml({}, out), /class="fprice out">Out of stock/);
@@ -1293,6 +1300,24 @@ test('a vehicle without a fuel compares every shown fuel with its own top-up cos
   assert.doesNotMatch(filtered, /72,00/);
   // An unknown level hides every estimate, never falling back to the global tank.
   assert.doesNotMatch(render({}, { level_entity: 'sensor.none' }), /tank-cost/);
+});
+
+test('the fuels follow the order of the fuels option (#103)', () => {
+  const row = station(1, 1.8, null);
+  row.fuels.e10 = { ...row.fuels.gazole, price: 1.7 };
+  const state = {
+    state: '1',
+    attributes: { fuels: [{ key: 'gazole', name: 'Gazole' }, { key: 'e10', name: 'E10' }], stations: [row] },
+  };
+  const order = (config) => {
+    const { list } = listFor(state, 'fr', config);
+    return [...list.matchAll(/class="fprice">(\d,\d+)/g)].map((m) => m[1].slice(0, 3));
+  };
+  assert.deepEqual(order({}), ['1,8', '1,7']);
+  assert.deepEqual(order({ fuels: ['e10', 'gazole'] }), ['1,7', '1,8']);
+  assert.deepEqual(order({ fuels: ['e10', 'sp98', 'gazole', 'e10'] }), ['1,7', '1,8']);
+  // A vehicle without a fuel compares them in that order too.
+  assert.deepEqual(order({ fuels: ['e10', 'gazole'], vehicles: [{ name: 'A', capacity: 40 }] }), ['1,7', '1,8']);
 });
 
 test('vehicle level accepts litres and percent, rejects unavailable values', () => {

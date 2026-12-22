@@ -54,7 +54,8 @@ export class CarburantsFranceCardEditor extends HTMLElement {
       { name: 'title', selector: { text: {} } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: carbLanguageOptions(t.editor.language_auto) } } },
       ...(this.constructor.mini ? [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: fuels } } }] : []),
-      { name: 'fuels', selector: { select: { multiple: true, mode: 'list', options: fuels } } },
+      // Chips to drag: their order is the one of the fuels on the card.
+      { name: 'fuels', selector: { select: { multiple: true, reorder: true, mode: 'dropdown', options: fuels } } },
       {
         type: 'grid',
         name: '',

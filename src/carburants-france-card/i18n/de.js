@@ -52,7 +52,7 @@ export default {
     editor: {
       entity: 'Sensor Tankstellen',
       title: 'Titel',
-      fuels: 'Angezeigte Kraftstoffe (alle, wenn leer)',
+      fuels: 'Angezeigte Kraftstoffe, in dieser Reihenfolge (alle, wenn leer)',
       sort: 'Sortierung',
       sort_fuel: 'Kraftstoff für die Sortierung nach Preis',
       max_stations: 'Maximale Anzahl Tankstellen (0 = alle)',

@@ -53,7 +53,7 @@ export default {
     editor: {
       entity: 'Senzor „Stanice“',
       title: 'Naslov',
-      fuels: 'Prikazana goriva (sva ako je prazno)',
+      fuels: 'Prikazana goriva, ovim redom (sva ako je prazno)',
       sort: 'Redosled',
       sort_fuel: 'Gorivo za sortiranje po ceni',
       max_stations: 'Najveći broj stanica (0 = sve)',

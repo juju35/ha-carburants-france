@@ -55,7 +55,7 @@ export default {
     editor: {
       entity: 'Senzor Stanice',
       title: 'Název',
-      fuels: 'Zobrazená paliva (všechna, pokud je prázdné)',
+      fuels: 'Zobrazená paliva, v tomto pořadí (všechna, pokud je prázdné)',
       sort: 'Řazení',
       sort_fuel: 'Palivo pro řazení podle ceny',
       max_stations: 'Maximální počet stanic (0 = všechny)',

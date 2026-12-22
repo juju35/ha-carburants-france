@@ -77,11 +77,11 @@ export class CarburantsFranceMiniCard extends CarburantsFranceCard {
     return this._zoomed ? super.getGridOptions() : { columns: 6, min_columns: 6, rows: 'auto' };
   }
 
-  // The fuel shown: the `fuel` option, else the sort fuel, else the first fuel of the sensor.
+  // The fuel shown: the `fuel` option, else the sort fuel, else the first of the `fuels` option, else the sensor's first.
   _miniFuel() {
     var all = this._lastState?.attributes?.fuels || [];
     var wanted = this._config.fuel || this._config.sort_fuel;
-    return all.find((f) => f.key === wanted) || all[0] || null;
+    return all.find((f) => f.key === wanted) || this._fuels()[0] || all[0] || null;
   }
 
   _ensureShell() {
