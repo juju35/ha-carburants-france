@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0 - 2026-12-22
+
+### Features
+- Add detail to the fuel station and car in the illustrated header.
+
 ## 1.21.0 - 2026-12-22
 
 ### Features

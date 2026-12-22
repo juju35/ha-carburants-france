@@ -71,14 +71,18 @@ export function carbSceneSvg(uid, status, rows) {
     '<rect class="cb-band" x="-7" y="-14" width="14" height="3"/><path class="cb-hose" d="M7 -18 q5 0 5 6 v8"/>' +
     (status === 'ok' && x > 150 ? '<path class="cb-flow" d="M7 -18 q5 0 5 6 v8"/>' : '') + '</g>';
   var car = status === 'ok'
-    ? '<g class="cb-car" transform="translate(150 75.6)"><path class="cb-body" d="M0 -6 Q1 -11 8 -12 L14 -16 H26 L33 -12 Q40 -11 40 -6 V-2 H0Z"/>' +
-      '<path class="cb-glass" d="M15 -15 H25 L30 -12 H11Z"/><rect class="cb-light" x="38" y="-8" width="2" height="1.6" rx=".6"/>' +
-      '<circle class="cb-wheel" cx="9" cy="-2" r="3.4"/><circle class="cb-wheel" cx="31" cy="-2" r="3.4"/>' +
-      '<circle class="cb-hub" cx="9" cy="-2" r="1.2"/><circle class="cb-hub" cx="31" cy="-2" r="1.2"/></g>'
+    ? `<g class="cb-car" transform="translate(150 75.6)"><path d="M0 -6 Q1 -11 8 -12 L14 -16 H26 L33 -12 Q40 -11 40 -6 V-2 H0Z" class="cb-body"/>
+        <path d="M15 -15 H25 L30 -12 H11Z" class="cb-glass"/><circle cx="9" cy="-2" r="3.4" class="cb-wheel"/><circle cx="31" cy="-2" r="3.4" class="cb-wheel"/>
+        <g fill="#b9c9d6"><circle cx="9" cy="-2" r="1.7"/><circle cx="31" cy="-2" r="1.7"/></g><path d="M20 -15V-3 M12 -4H28 M16 -10H18 M25 -10H27" stroke="#22262b" stroke-width=".65" opacity=".45"/>
+        <path d="M1 -7H4" stroke="#fd897c" stroke-width="1.4"/>
+        <path d="M36 -7H39" stroke="#fff4cc" stroke-width="1.4"/>
+        <path d="M2 -9Q8 -11 14 -11H32L37 -9 M13 -5H27 M15 -14l-2 2 M16 -14l-2 2 M23 -14l-2 2" fill="none" stroke="#fff" stroke-width=".55" opacity=".62"/>
+        <path d="M11 -11L13 -7V-4 M30 -11L28 -7V-4 M1 -4H5 M35 -4H39 M5 -2a4 4 0 0 1 8 0 M27 -2a4 4 0 0 1 8 0" fill="none" stroke="#22262b" stroke-width=".55" opacity=".62"/>
+        <g stroke="#22262b" stroke-width=".4"><path d="M9 -3.7v3.4 M7.5 -2.9l3 1.8 M7.5 -1.1l3 -1.8 M31 -3.7v3.4 M29.5 -2.9l3 1.8 M29.5 -1.1l3 -1.8"/></g><path d="M28 -11h2" stroke="#22262b" stroke-linecap="round"/></g>`
     : '';
   return `<svg class="cb-scene" viewBox="150 0 170 78" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
     <defs><linearGradient id="cb-glow-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs>
-    <g class="cb-day"><circle class="cb-sunhalo" cx="238" cy="9" r="7"/><circle class="cb-sun" cx="238" cy="9" r="4.4"/>
+    <g class="cb-day"><circle class="cb-sunhalo" cx="238" cy="9" r="7"/><circle class="cb-sun" cx="238" cy="9" r="4.4"/><g transform="translate(238 9) scale(0.44)"><path d="M0 -12v-4M0 12v4M-12 0h-4M12 0h4M-8.5 -8.5l-2.8 -2.8M8.5 -8.5l2.8 -2.8M-8.5 8.5l-2.8 2.8M8.5 8.5l2.8 2.8" fill="none" stroke="#ffb512" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 -3Q-5 -8 1 -8" fill="none" stroke="#fff5bf" stroke-linecap="round" stroke-width="1.5"/></g>
       <path class="cb-cloud" d="M158 14a3.4 3.4 0 0 1 5-2.8 4.2 4.2 0 0 1 8 1.2 2.6 2.6 0 0 1 .4 5H160a2.6 2.6 0 0 1-2-3.4Z"/></g>
     <g class="cb-night">${stars}<path class="cb-moon" d="M238 4a5 5 0 1 0 4.4 7.5 4 4 0 1 1-4.4-7.5Z"/></g>
     <path class="cb-hill" d="M150 78C186 70 214 64 252 62.6C278 61.8 300 62 320 62.4V78Z"/>
