@@ -54,7 +54,7 @@ export default {
     editor: {
       entity: 'Sensorn Stationer',
       title: 'Rubrik',
-      fuels: 'Visade bränslen (alla om tomt)',
+      fuels: 'Visade bränslen, i denna ordning (alla om tomt)',
       sort: 'Sortering',
       sort_fuel: 'Bränsle för sortering efter pris',
       max_stations: 'Max antal stationer (0 = alla)',

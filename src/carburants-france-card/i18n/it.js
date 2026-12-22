@@ -54,7 +54,7 @@ export default {
     editor: {
       entity: 'Sensore Stazioni',
       title: 'Titolo',
-      fuels: 'Carburanti mostrati (tutti se vuoto)',
+      fuels: 'Carburanti mostrati, in questo ordine (tutti se vuoto)',
       sort: 'Ordinamento',
       sort_fuel: 'Carburante per l\'ordinamento per prezzo',
       max_stations: 'Numero massimo di stazioni (0 = tutte)',

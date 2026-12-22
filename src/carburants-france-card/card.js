@@ -238,7 +238,8 @@ export class CarburantsFranceCard extends HTMLElement {
     if (vehicle?.fuel) return all.filter(f => f.key === vehicle.fuel);
     var wanted = this._config.fuels;
     if (!Array.isArray(wanted) || !wanted.length) return all;
-    return all.filter((f) => wanted.indexOf(f.key) !== -1);
+    // In the order of the option (#103), each fuel once.
+    return [...new Set(wanted)].map((key) => all.find((f) => f.key === key)).filter(Boolean);
   }
 
   _render() {

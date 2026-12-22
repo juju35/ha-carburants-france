@@ -1295,6 +1295,24 @@ test('a vehicle without a fuel compares every shown fuel with its own top-up cos
   assert.doesNotMatch(render({}, { level_entity: 'sensor.none' }), /tank-cost/);
 });
 
+test('the fuels follow the order of the fuels option (#103)', () => {
+  const row = station(1, 1.8, null);
+  row.fuels.e10 = { ...row.fuels.gazole, price: 1.7 };
+  const state = {
+    state: '1',
+    attributes: { fuels: [{ key: 'gazole', name: 'Gazole' }, { key: 'e10', name: 'E10' }], stations: [row] },
+  };
+  const order = (config) => {
+    const { list } = listFor(state, 'fr', config);
+    return [...list.matchAll(/class="fprice">(\d,\d+)/g)].map((m) => m[1].slice(0, 3));
+  };
+  assert.deepEqual(order({}), ['1,8', '1,7']);
+  assert.deepEqual(order({ fuels: ['e10', 'gazole'] }), ['1,7', '1,8']);
+  assert.deepEqual(order({ fuels: ['e10', 'sp98', 'gazole', 'e10'] }), ['1,7', '1,8']);
+  // A vehicle without a fuel compares them in that order too.
+  assert.deepEqual(order({ fuels: ['e10', 'gazole'], vehicles: [{ name: 'A', capacity: 40 }] }), ['1,7', '1,8']);
+});
+
 test('vehicle level accepts litres and percent, rejects unavailable values', () => {
   const card = Object.create(CarburantsFranceCard.prototype);
   const v = { capacity: 40, level_entity: 'sensor.level' };

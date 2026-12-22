@@ -54,7 +54,7 @@ export default {
     editor: {
       entity: 'Sensor Tankstations',
       title: 'Titel',
-      fuels: 'Getoonde brandstoffen (alle indien leeg)',
+      fuels: 'Getoonde brandstoffen, in deze volgorde (alle indien leeg)',
       sort: 'Sortering',
       sort_fuel: 'Brandstof voor sorteren op prijs',
       max_stations: 'Maximaal aantal tankstations (0 = alle)',

@@ -129,7 +129,7 @@ type: custom:carburants-france-card
 | `show_title` | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | `true` | Show the subtitle under the title |
 | `language` | `auto` | Card language: `auto` (Home Assistant's), `en`, `fr`, `de`, `es`, `it`, `nl`, `pt` (European Portuguese), `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv`, `el`, `sr` (Serbian, Cyrillic) or `sr-Latn` (Serbian, Latin) |
-| `fuels` | all | Fuels shown, for example `[gazole, e10]` |
+| `fuels` | all | Fuels shown, in this order, for example `[sp98, e10, sp95]`. In the visual editor, drag the fuels to order them |
 | `sort` | `price` | `price`, `distance`, `name` or `config` (configuration order) |
 | `sort_fuel` | first fuel | Fuel used to sort by price |
 | `max_stations` | `0` | Maximum number of stations shown (`0` = all) |

@@ -55,7 +55,7 @@ export default {
     editor: {
       entity: 'Czujnik Stacje',
       title: 'Tytuł',
-      fuels: 'Wyświetlane paliwa (wszystkie, jeśli puste)',
+      fuels: 'Wyświetlane paliwa, w tej kolejności (wszystkie, jeśli puste)',
       sort: 'Sortowanie',
       sort_fuel: 'Paliwo do sortowania według ceny',
       max_stations: 'Maksymalna liczba stacji (0 = wszystkie)',

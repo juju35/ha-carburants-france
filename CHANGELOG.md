@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0 - 2026-12-22
+
+### Features
+- Stations card: the fuels follow the order of the `fuels` option, and the visual editor lets you drag them into place (#103). The first one is also the default fuel to sort by price and the first on the header's totem. Without the option, every fuel stays in the usual order.
+
 ## 1.22.0 - 2026-12-22
 
 ### Features

@@ -54,7 +54,7 @@ export default {
     editor: {
       entity: 'Sensors "Stacijas"',
       title: 'Virsraksts',
-      fuels: 'Rādītās degvielas (visas, ja tukšs)',
+      fuels: 'Rādītās degvielas, šādā secībā (visas, ja tukšs)',
       sort: 'Kārtošana',
       sort_fuel: 'Degviela kārtošanai pēc cenas',
       max_stations: 'Maksimālais staciju skaits (0 = visas)',

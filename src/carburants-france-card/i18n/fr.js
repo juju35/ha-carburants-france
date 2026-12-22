@@ -52,7 +52,7 @@ export default {
     editor: {
       entity: 'Capteur Stations',
       title: 'Titre',
-      fuels: 'Carburants affichés (tous si vide)',
+      fuels: 'Carburants affichés, dans cet ordre (tous si vide)',
       sort: 'Tri',
       sort_fuel: 'Carburant pour le tri par prix',
       max_stations: 'Nombre maximum de stations (0 = toutes)',

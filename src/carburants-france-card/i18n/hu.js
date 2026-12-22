@@ -53,7 +53,7 @@ export default {
     editor: {
       entity: 'Töltőállomások érzékelő',
       title: 'Kártya címe',
-      fuels: 'Megjelenített üzemanyagok (üresen mind)',
+      fuels: 'Megjelenített üzemanyagok, ebben a sorrendben (üresen mind)',
       sort: 'Rendezés',
       sort_fuel: 'Üzemanyag az ár szerinti rendezéshez',
       max_stations: 'Töltőállomások maximális száma (0 = mind)',

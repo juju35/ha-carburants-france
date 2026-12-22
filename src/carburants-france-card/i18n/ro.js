@@ -55,7 +55,7 @@ export default {
     editor: {
       entity: 'Senzor Stații',
       title: 'Titlu',
-      fuels: 'Carburanți afișați (toți dacă e gol)',
+      fuels: 'Carburanți afișați, în această ordine (toți dacă e gol)',
       sort: 'Sortare',
       sort_fuel: 'Carburant pentru sortarea după preț',
       max_stations: 'Număr maxim de stații (0 = toate)',

@@ -56,7 +56,7 @@ export default {
     editor: {
       entity: 'Senzor Postaje',
       title: 'Naslov kartice',
-      fuels: 'Prikazana goriva (vsa, če je prazno)',
+      fuels: 'Prikazana goriva, v tem vrstnem redu (vsa, če je prazno)',
       sort: 'Razvrščanje',
       sort_fuel: 'Gorivo za razvrščanje po ceni',
       max_stations: 'Največje število postaj (0 = vse)',

@@ -53,7 +53,7 @@ export default {
     editor: {
       entity: 'Sensor Postos',
       title: 'Título',
-      fuels: 'Combustíveis mostrados (todos se vazio)',
+      fuels: 'Combustíveis mostrados, por esta ordem (todos se vazio)',
       sort: 'Ordenação',
       sort_fuel: 'Combustível para ordenar por preço',
       max_stations: 'Número máximo de postos (0 = todos)',

@@ -52,7 +52,7 @@ export default {
     editor: {
       entity: 'Stations sensor',
       title: 'Title',
-      fuels: 'Fuels shown (all when empty)',
+      fuels: 'Fuels shown, in this order (all when empty)',
       sort: 'Sort',
       sort_fuel: 'Fuel for price sorting',
       max_stations: 'Maximum stations (0 = all)',
