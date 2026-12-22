@@ -1273,6 +1273,28 @@ test('vehicle capacity replaces global cost without exposing other fuels', () =>
   assert.doesNotMatch(html, /85,00/);
 });
 
+test('a vehicle without a fuel compares every shown fuel with its own top-up cost', () => {
+  const row = station(1, 1.8, null);
+  row.fuels.gazole.full_tank = 90;
+  row.fuels.e10 = { ...row.fuels.gazole, price: 1.7, full_tank: 85 };
+  const state = {
+    state: '1',
+    attributes: { fuels: [{ key: 'gazole', name: 'Gazole' }, { key: 'e10', name: 'E10' }], stations: [row] },
+  };
+  const render = (config, vehicle) => listFor(state, 'fr', { ...config, vehicles: [{ name: 'A', capacity: 40, ...vehicle }] }).list;
+  for (const fuel of [undefined, null, '', ' ']) {
+    const html = render({}, { fuel });
+    assert.match(html, /72,00/);
+    assert.match(html, /68,00/);
+    assert.doesNotMatch(html, /90,00|85,00/);
+  }
+  const filtered = render({ fuels: ['e10'] });
+  assert.match(filtered, /68,00/);
+  assert.doesNotMatch(filtered, /72,00/);
+  // An unknown level hides every estimate, never falling back to the global tank.
+  assert.doesNotMatch(render({}, { level_entity: 'sensor.none' }), /tank-cost/);
+});
+
 test('vehicle level accepts litres and percent, rejects unavailable values', () => {
   const card = Object.create(CarburantsFranceCard.prototype);
   const v = { capacity: 40, level_entity: 'sensor.level' };
@@ -1374,6 +1396,11 @@ test('vehicle editor keeps drafts local, edits, warns about untracked fuels and 
   change(0, row);
   assert.equal(changes.at(-1).vehicles[0].capacity, 40);
   assert.equal(editor._vehicleForms[0].warning.hidden, true);
+  // The fuel is optional: clearing it saves the vehicle without the key.
+  change(0, { ...row, fuel: '' });
+  assert.deepEqual({ ...changes.at(-1).vehicles[0] }, { name: 'A', capacity: 40 });
+  assert.equal(editor._vehicleForms[0].warning.hidden, true);
+  change(0, row);
   buttons().at(-1).onclick();
   change(1, { ...row, name: 'B', fuel: 'e10' });
   assert.match(editor._vehicleForms[1].warning.textContent, /pas suivi/);

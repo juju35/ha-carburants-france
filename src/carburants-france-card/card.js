@@ -6,13 +6,16 @@ import { CARBURANTS_SCENE_REDUCED, CARBURANTS_SCENE_STYLE, CARBURANTS_STATUS_STY
 import { CarburantsI18n } from "./i18n/strings.js";
 
 // YAML may quote a numeric capacity. Reject empty, non-decimal and non-positive values.
+// The fuel is optional: without one the vehicle compares every fuel the card shows.
 export function carbVehicle(row) {
   if (typeof row?.name !== 'string' || !row.name.trim() ||
-      typeof row.fuel !== 'string' || !row.fuel.trim()) return null;
+      (row.fuel != null && typeof row.fuel !== 'string')) return null;
   var capacity = row.capacity;
   if (typeof capacity === 'string' && /^\d+(?:\.\d+)?$/.test(capacity.trim())) capacity = Number(capacity);
   if (!Number.isFinite(capacity) || capacity <= 0) return null;
-  return { ...row, capacity };
+  var vehicle = { ...row, capacity };
+  if (!vehicle.fuel?.trim()) delete vehicle.fuel;
+  return vehicle;
 }
 
 export class CarburantsFranceCard extends HTMLElement {
@@ -232,7 +235,7 @@ export class CarburantsFranceCard extends HTMLElement {
   _fuels() {
     var all = (this._lastState?.attributes.fuels) || [];
     var vehicle = this._config.vehicles && this._vehicle();
-    if (vehicle) return all.filter(f => f.key === vehicle.fuel);
+    if (vehicle?.fuel) return all.filter(f => f.key === vehicle.fuel);
     var wanted = this._config.fuels;
     if (!Array.isArray(wanted) || !wanted.length) return all;
     return all.filter((f) => wanted.indexOf(f.key) !== -1);
@@ -254,7 +257,7 @@ export class CarburantsFranceCard extends HTMLElement {
     header.classList?.toggle('illus', this._config.illustration !== false);
 
     var fuels = this._fuels();
-    var missingFuel = st && !carbUnavailable(st) && vehicle && !fuels.length;
+    var missingFuel = st && !carbUnavailable(st) && vehicle?.fuel && !fuels.length;
     var invalid = Array.isArray(this._config.vehicles) && this._config.vehicles.length && !vehicle;
     if (!st || missingFuel || invalid) {
       var message = !st ? t.no_entity : invalid ? t.vehicle.incomplete : t.vehicle.missing;
@@ -270,13 +273,16 @@ export class CarburantsFranceCard extends HTMLElement {
 
     var all = st.attributes.stations || [];
     if (vehicle) {
-      var key = vehicle.fuel;
       all = all.map(row => {
-        var fuel = row.fuels?.[key];
-        if (!fuel) return row;
-        var cost = litres == null || !Number.isFinite(fuel.price) ? null :
-          Math.round((fuel.price * litres + 1e-10) * 100) / 100;
-        return { ...row, fuels: { ...row.fuels, [key]: { ...fuel, full_tank: cost } } };
+        var priced = { ...row.fuels };
+        fuels.forEach(({ key }) => {
+          var fuel = priced[key];
+          if (!fuel) return;
+          var cost = litres == null || !Number.isFinite(fuel.price) ? null :
+            Math.round((fuel.price * litres + 1e-10) * 100) / 100;
+          priced[key] = { ...fuel, full_tank: cost };
+        });
+        return { ...row, fuels: priced };
       });
     }
     var best = carbBestPrices(all, fuels);

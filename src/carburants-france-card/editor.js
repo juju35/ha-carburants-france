@@ -157,7 +157,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
         form.computeLabel = field => labels[field.name];
         form.schema = [
           { name: 'name', required: true, selector: { text: {} } },
-          { name: 'fuel', required: true, selector: { select: { mode: 'dropdown', options: fuels } } },
+          { name: 'fuel', selector: { select: { mode: 'dropdown', options: fuels } } },
           { name: 'capacity', required: true, selector: { number: { min: 0.1, step: 0.1, mode: 'box', unit_of_measurement: 'L' } } },
           { name: 'level_entity', selector: { entity: { domain: 'sensor' } } },
         ];
@@ -181,7 +181,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
       form.hass = this._hass;
       var v = carbVehicle(rows[i].data);
       form.data = rows[i].data;
-      var missing = v && fuels.length && !fuels.some(f => f.value === v.fuel);
+      var missing = v?.fuel && fuels.length && !fuels.some(f => f.value === v.fuel);
       form.warning.hidden = !!v && !missing;
       form.warning.textContent = missing ? labels.missing : labels.incomplete;
     });

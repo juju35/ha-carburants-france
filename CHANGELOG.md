@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.21.0 - 2026-12-22
+
+### Features
+- Stations card: a vehicle's fuel is now optional. Without one, the card keeps its fuels side by side, each with the cost of filling or topping up this vehicle's tank (#103).
+
 ## 1.20.0 - 2026-12-21
 
 ### Features
