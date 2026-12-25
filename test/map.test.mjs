@@ -283,3 +283,35 @@ test('map card: not laid out yet, the fit waits for the resize observer', () => 
   card._drawMarkers(L);
   assert.equal(card._fitted, false);
 });
+
+test('map card: a trackpad pinch zooms around the pointer, the plain wheel is left to the page', () => {
+  const frames = [];
+  const timers = [];
+  Object.assign(context, { requestAnimationFrame: (run) => frames.push(run), cancelAnimationFrame() {}, setTimeout: (run) => timers.push(run) });
+  const point = { subtract: () => point, divideBy: () => point };
+  const calls = [];
+  const card = mapCard();
+  card._map = {
+    options: { zoomSnap: 0.25 }, getZoom: () => 13, getMinZoom: () => 0, getMaxZoom: () => 14, _limitZoom: (z) => Math.round(z * 4) / 4,
+    _stop() {}, mouseEventToContainerPoint: () => point, containerPointToLatLng: () => point, getSize: () => point, project: () => point, unproject: () => point,
+    _moveStart: () => calls.push('start'), _move: (_c, z) => calls.push(z), _animateZoom: (_c, z) => calls.push(['end', z]),
+  };
+  const heard = {};
+  card._listenPinch({ addEventListener: (type, run) => { heard[type] = run; } });
+  const event = (more) => ({ prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, ...more });
+  const plain = event({ deltaY: -10 });
+  heard.wheel(plain);
+  assert.deepEqual([plain.prevented, calls.length], [false, 0]);
+  const pinch = event({ deltaY: -20, deltaMode: 0, ctrlKey: true });
+  heard.wheel(pinch);
+  frames.shift()();
+  timers.shift()();
+  assert.deepEqual([pinch.prevented, calls], [true, ['start', 13.3, ['end', 13.25]]]);
+  // Safari's own events, up to the last zoom level.
+  calls.length = 0;
+  heard.gesturestart(event());
+  heard.gesturechange(event({ scale: 8 }));
+  heard.gestureend(event());
+  assert.deepEqual(calls, ['start', ['end', 14]]);
+  context.setTimeout = () => 0;
+});
