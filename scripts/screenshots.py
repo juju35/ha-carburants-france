@@ -327,8 +327,8 @@ SHOTS = [
     {"file": "card", "theme": "light", "config": {}, "expand": None},
     {"file": "card-dark", "theme": "dark", "config": {}, "expand": None},
     # The car at the pump from the catalogue.
-    {"file": "card-catalogue", "theme": "light", "config": {"car": "renault-captur"}, "expand": None},
-    {"file": "card-catalogue-dark", "theme": "dark", "config": {"car": "renault-captur"}, "expand": None},
+    {"file": "card-catalogue", "theme": "light", "config": {"model": "renault-captur"}, "expand": None},
+    {"file": "card-catalogue-dark", "theme": "dark", "config": {"model": "renault-captur"}, "expand": None},
     {
         "file": "card-expanded",
         "theme": "light",
@@ -594,7 +594,7 @@ CARS_DRAWN = """async (expected) => {
 
 
 def wait_for_cars(page, config):
-    if config.get("car"):
+    if config.get("model"):
         page.evaluate(CARS_DRAWN, 1)
 
 

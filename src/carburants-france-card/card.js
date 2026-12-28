@@ -386,9 +386,9 @@ export class CarburantsFranceCard extends HTMLElement {
     if (this._config.illustration === false) return `<div class="title">${icon}<div class="titles"><div class="ctline">${name}${pill}</div>${sub}</div></div>${o.tools || ''}`;
     var titles = `<div class="tline">${name}${pill}</div>${sub}`;
     this._uid = this._uid || carbUid();
-    // The car at the pump: the one of the vehicle shown (`car` and `paint` of its line in `vehicles`), else the card's.
+    // The car at the pump: the one of the vehicle shown (`model` and `paint` of its line in `vehicles`), else the card's.
     var vehicle = this._config.vehicles && this._vehicle();
-    var own = { ...cbCarOf(vehicle?.car ? vehicle : this._config), redraw: this._redraw };
+    var own = { ...cbCarOf(vehicle?.model ? vehicle : this._config), redraw: this._redraw };
     return carbBanner({ uid: this._uid, night: carbIsNight(this._hass, this._config), status: o.status, rows: o.rows, icon: icon, titles: titles, tools: o.tools, own });
   }
 
