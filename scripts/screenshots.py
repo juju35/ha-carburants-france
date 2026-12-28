@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -325,6 +326,9 @@ ALL_FUEL_STATES = {
 SHOTS = [
     {"file": "card", "theme": "light", "config": {}, "expand": None},
     {"file": "card-dark", "theme": "dark", "config": {}, "expand": None},
+    # The car at the pump from the catalogue.
+    {"file": "card-catalogue", "theme": "light", "config": {"car": "renault-captur"}, "expand": None},
+    {"file": "card-catalogue-dark", "theme": "dark", "config": {"car": "renault-captur"}, "expand": None},
     {
         "file": "card-expanded",
         "theme": "light",
@@ -552,6 +556,17 @@ def retina_tile(z, x, y):
 
 
 ERRORS: list[str] = []
+
+
+# The cars of the catalogue (juju35/vehicle-images), from a fixed release: a later one must not change the captures.
+CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/"
+
+
+def serve_catalogue(route):
+    url = route.request.url.replace("@1/", "@1.0.1/")
+    with urllib.request.urlopen(url, timeout=30) as answer:  # noqa: S310 - a fixed https address
+        body = answer.read()
+    route.fulfill(body=body, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
 
 
 def serve(route):
@@ -855,6 +870,7 @@ def main():
         )
         # Served from the made-up origin too, so the cards find the brand logos.
         context.route(f"{ORIGIN}/**", serve)
+        context.route(f"{CATALOGUE}**", serve_catalogue)
         for shot in SHOTS:
             page = mount(context, shot)
             if shot["expand"]:

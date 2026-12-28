@@ -3,7 +3,16 @@ import { CARBURANTS_CARD_VERSION, pickerDefine } from "./card-picker.js";
 import { CARBURANTS_DEFAULTS, CARBURANTS_MINI_DEFAULTS, carbLang, carbLanguageOptions, carbSetSchema } from "./i18n-helpers.js";
 import { carbIllustrationThemes } from "./illustrated-header.js";
 import { CarburantsFranceCard, carbVehicle } from "./card.js";
+import { cbCarOf, cbPickers, cbWithCar } from "./car-picker.js";
 import { CarburantsI18n } from "./i18n/strings.js";
+
+// The car of the illustrated header, after the form (the map card's editor too).
+export function carbEditorCars(editor) {
+  var c = editor._config;
+  var lang = carbLang(editor._hass, c?.language);
+  var cars = c.illustration === false ? [] : [{ value: cbCarOf(c), write: (value) => cbWithCar(c, value) }];
+  cbPickers(editor, cars, (k) => CarburantsI18n[lang].editor[k] || k, lang);
+}
 
 export class CarburantsFranceCardEditor extends HTMLElement {
   // The mini card's editor adds its fuel and detail button options.
@@ -36,6 +45,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
   // Read at each render: the labels follow the `language` option picked in this editor.
   _setSchema() {
     carbSetSchema(this._form, this._schema(), (field) => CarburantsI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name);
+    carbEditorCars(this);
   }
 
   _fuelOptions() {

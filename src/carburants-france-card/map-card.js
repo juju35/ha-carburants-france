@@ -5,6 +5,9 @@ import { CARBURANTS_FAILED_LOGOS, carbBestPrices, carbBrandColor, carbEsc, carbI
 import { CARBURANTS_BADGE_STYLES, carbFuelBadge, carbOpening, carbRelative } from "./fuel-badges.js";
 import { CARBURANTS_SCENE_REDUCED, CARBURANTS_SCENE_STYLE, CARBURANTS_STATUS_STYLE, carbBanner, carbFitPill, carbIllustrationThemes, carbIsNight, carbMorph, carbObserve, carbPill, carbPillLabel, carbStatus, carbTotemRows, carbUid } from "./illustrated-header.js";
 import { CarburantsFranceCard } from "./card.js";
+import { cbCarOf } from "./car-picker.js";
+import { cbWatchCars } from "./catalogue.js";
+import { carbEditorCars } from "./editor.js";
 import { CarburantsI18n, CarburantsMapI18n } from "./i18n/strings.js";
 
 export var CARBURANTS_STATIC = '/carburants_france_static';
@@ -265,6 +268,12 @@ export class CarburantsFranceMapCard extends HTMLElement {
   _ensureShell() {
     if (this._root) return;
     this._root = this.attachShadow({ mode: 'open' });
+    // A drawing of the catalogue that was awaited is there (the same function every time: drawn again once).
+    this._redraw = () => {
+      this._headerHtml = null;
+      this._renderHeader();
+    };
+    cbWatchCars(this._root, this._redraw);
     this._root.innerHTML =
       '<link rel="stylesheet" href="' + CARBURANTS_STATIC + '/leaflet/leaflet.css?v=1.9.4">' +
       '<link rel="stylesheet" href="' + CARBURANTS_STATIC + '/maplibre/maplibre-gl.css?v=6.14.0">' +
@@ -407,6 +416,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
         status: status,
         rows: carbTotemRows(data.fuels, unavailable ? null : carbBestPrices(data.stations || [], data.fuels || []), this._locale()),
         icon: icon,
+        own: { ...cbCarOf(this._config), redraw: this._redraw },
         titles: `<div class="tline"><div class="hname">${carbEsc(title || '')}</div>${mapPill}</div>${sub ? `<div class="hsub">${carbEsc(sub)}</div>` : ''}`,
       });
     } else {
@@ -1357,6 +1367,7 @@ export class CarburantsFranceMapCardEditor extends HTMLElement {
   // Read at each render: the labels follow the `language` option picked in this editor.
   _setSchema() {
     carbSetSchema(this._form, this._schema(), (field) => CarburantsMapI18n[carbLang(this._hass, this._config?.language)].editor[field.name] || field.name);
+    carbEditorCars(this);
   }
 
   _schema() {

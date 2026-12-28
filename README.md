@@ -6,6 +6,7 @@
 [![Validate](https://github.com/juju35/ha-carburants-france/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-carburants-france/actions/workflows/validate.yml)
 [![Lint](https://github.com/juju35/ha-carburants-france/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-carburants-france/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-carburants-france)](https://github.com/juju35/ha-carburants-france/releases/latest)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-carburants-france/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
@@ -147,6 +148,8 @@ type: custom:carburants-france-card
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |
 | `illustration` | `true` | Illustrated header (see below); `false` keeps the classic header |
 | `illustration_theme` | `auto` | Picture of the header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
+| `car` | — | The car at the pump in the header: a [car of the catalogue](#a-car-of-the-catalogue) |
+| `paint` | the drawing's own | The paint of that car: a hex colour (`"#335688"`) |
 
 The **illustrated header** is a 90 px banner: the title and the station count on the sky, a fuel station on the right — the price totem showing the cheapest price of the first three fuels shown, two pumps and a car filling up — on a road strip. The icon colour follows the data: the theme's primary colour when prices are in stock, amber when every fuel is out of stock, grey with no station to show, red when the data is unavailable; the car and the pump counter only appear while prices are in stock. The picture turns to night with a dark Home Assistant theme (day with a light theme), and stays still when the system asks for reduced motion.
 
@@ -155,6 +158,20 @@ Click a station to see its weekly opening hours, its services and a directions b
 Stations where **every fuel shown is out of stock** are hidden: the **Show the out of stock stations** button at the bottom of the card brings them back.
 
 When the Stations sensor is unavailable (feed unreachable at startup, integration reloading), with or without `entity` set, the card says **Data unavailable** instead of a station count, and the map card says so above the map; the prices come back with the next refresh. In a Sections view the list card takes at least 9 of the 12 columns, so the station names stay readable; on a narrow card the fuel tiles wrap under the station.
+
+#### A car of the catalogue
+
+The car at the pump can be yours, on the three cards: one of the 456 cars of [juju35/vehicle-images](https://github.com/juju35/vehicle-images), in a factory paint or any other colour.
+
+[Browse the catalogue](https://juju35.github.io/vehicle-images/) for its id and its paints, or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml). The visual editor has it under the options, with a search, the brands and the paints. With several `vehicles`, a line can have its own `car` and `paint` (YAML only): the header shows the vehicle selected.
+
+```yaml
+type: custom:carburants-france-card
+car: renault-captur
+paint: "#335688"            # optional: the drawing's own paint by default
+```
+
+The drawings are served by [jsDelivr](https://www.jsdelivr.com): the card loads the one it shows, the browser then keeps it. Without internet access the card draws its own car instead. A card without a chosen car never contacts jsDelivr.
 
 ### Mini card
 
@@ -193,6 +210,7 @@ type: custom:carburants-france-map-card
 | `show_fullscreen` | `true` | Full screen button, under the zoom buttons (bottom right of the map) |
 | `illustration` | `true` | Illustrated header, as on the list card; `false` keeps the classic header |
 | `illustration_theme` | `auto` | Picture of the header: `auto`, `day` or `night` |
+| `car`, `paint` | — | The car at the pump: a [car of the catalogue](#a-car-of-the-catalogue) and its paint |
 | `fuel` | cheapest | Fuel shown on the markers. Without a value, each marker shows the cheapest available fuel of the station, with its name ("E10 1,990 €") |
 | `height` | `400` | Map height in pixels |
 | `zoom` | fitted | Fixed zoom; by default the map fits all the stations |
@@ -314,6 +332,12 @@ While it looks up the stations around you, the "locate me" button pulses until t
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card.png" alt="card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card-dark.png" alt="card dark" width="400"> |
+
+**A car of the catalogue** (`car`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card-catalogue.png" alt="A car of the catalogue at the pump" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card-catalogue-dark.png" alt="A car of the catalogue at the pump, dark" width="400"> |
 
 | Station expanded, sorted by distance | Station expanded, sorted by distance, dark |
 |---|---|
