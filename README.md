@@ -148,7 +148,7 @@ type: custom:carburants-france-card
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |
 | `illustration` | `true` | Illustrated header (see below); `false` keeps the classic header |
 | `illustration_theme` | `auto` | Picture of the header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
-| `car` | — | The car at the pump in the header: a [car of the catalogue](#a-car-of-the-catalogue) |
+| `model` | — | The car at the pump in the header: a [car of the catalogue](#a-car-of-the-catalogue) |
 | `paint` | the drawing's own | The paint of that car: a hex colour (`"#335688"`) |
 
 The **illustrated header** is a 90 px banner: the title and the station count on the sky, a fuel station on the right — the price totem showing the cheapest price of the first three fuels shown, two pumps and a car filling up — on a road strip. The icon colour follows the data: the theme's primary colour when prices are in stock, amber when every fuel is out of stock, grey with no station to show, red when the data is unavailable; the car and the pump counter only appear while prices are in stock. The picture turns to night with a dark Home Assistant theme (day with a light theme), and stays still when the system asks for reduced motion.
@@ -163,11 +163,11 @@ When the Stations sensor is unavailable (feed unreachable at startup, integratio
 
 The car at the pump can be yours, on the three cards: one of the 456 cars of [juju35/vehicle-images](https://github.com/juju35/vehicle-images), in a factory paint or any other colour.
 
-[Browse the catalogue](https://juju35.github.io/vehicle-images/) for its id and its paints, or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml). The visual editor has it under the options, with a search, the brands and the paints. With several `vehicles`, a line can have its own `car` and `paint` (YAML only): the header shows the vehicle selected.
+[Browse the catalogue](https://juju35.github.io/vehicle-images/) for its id and its paints, or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml). The visual editor has it under the options, with a search, the brands and the paints. With several `vehicles`, a line can have its own `model` and `paint` (YAML only): the header shows the vehicle selected.
 
 ```yaml
 type: custom:carburants-france-card
-car: renault-captur
+model: renault-captur
 paint: "#335688"            # optional: the drawing's own paint by default
 ```
 
@@ -210,7 +210,7 @@ type: custom:carburants-france-map-card
 | `show_fullscreen` | `true` | Full screen button, under the zoom buttons (bottom right of the map) |
 | `illustration` | `true` | Illustrated header, as on the list card; `false` keeps the classic header |
 | `illustration_theme` | `auto` | Picture of the header: `auto`, `day` or `night` |
-| `car`, `paint` | — | The car at the pump: a [car of the catalogue](#a-car-of-the-catalogue) and its paint |
+| `model`, `paint` | — | The car at the pump: a [car of the catalogue](#a-car-of-the-catalogue) and its paint |
 | `fuel` | cheapest | Fuel shown on the markers. Without a value, each marker shows the cheapest available fuel of the station, with its name ("E10 1,990 €") |
 | `height` | `400` | Map height in pixels |
 | `zoom` | fitted | Fixed zoom; by default the map fits all the stations |
@@ -333,7 +333,7 @@ While it looks up the stations around you, the "locate me" button pulses until t
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card.png" alt="card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-carburants-france/main/screenshots/card-dark.png" alt="card dark" width="400"> |
 
-**A car of the catalogue** (`car`):
+**A car of the catalogue** (`model`):
 
 | Light | Dark |
 |---|---|

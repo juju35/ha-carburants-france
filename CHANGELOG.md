@@ -3,7 +3,7 @@
 ## 1.24.0 - 2026-12-28
 
 ### Features
-- **Header**: the car at the pump can be yours on the list, mini and map cards, one of the 456 cars of the catalogue, in a factory paint or any other colour, picked in the visual editor (search, brands, paints) or in YAML (`car` and `paint`). A line of `vehicles` can have its own. The drawings are served by jsDelivr and loaded only when a car is chosen; without a choice nothing changes.
+- **Header**: the car at the pump can be yours on the list, mini and map cards, one of the 456 cars of the catalogue, in a factory paint or any other colour, picked in the visual editor (search, brands, paints) or in YAML (`model` and `paint`). A line of `vehicles` can have its own. The drawings are served by jsDelivr and loaded only when a car is chosen; without a choice nothing changes.
 
 ## 1.23.2 - 2026-12-27
 
