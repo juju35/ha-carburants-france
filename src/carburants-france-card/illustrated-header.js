@@ -6,6 +6,7 @@
 // Short names on the totem, as at the pump.
 import { carbBestPrices, carbEsc, carbPlural, carbUnavailable } from "./i18n-helpers.js";
 import { CARBURANTS_FUEL_BADGES } from "./fuel-badges.js";
+import { cbCarImage } from "./catalogue.js";
 
 // The city car, seen from the side, its nose to the right: a paint and a path each, from back to front, in a frame of its
 // own (x 53 to 490, wheels on y = 288). No gradient, no clip and no id: several pictures share a page safely.
@@ -121,7 +122,7 @@ export function carbStatus(st, stations, fuels) {
 
 // The picture, drawn in a 320 × 78 frame of which x 150–320 is shown (viewBox), base line at y 78 (top of the
 // road strip). The station is drawn at the 200 × 80 scale of its design, then scaled 1.18 into place.
-export function carbSceneSvg(uid, status, rows) {
+export function carbSceneSvg(uid, status, rows, own) {
   var esc = carbEsc;
   var stars = [[158, 6, 0.7], [168, 24, 0.5], [190, 4, 0.6], [226, 22, 0.45], [252, 6, 0.7], [276, 14, 0.5], [298, 5, 0.6], [314, 16, 0.45]]
     .map(([x, y, r], i) => `<circle class="cb-star${i % 3 ? '' : ' tw'}" cx="${x}" cy="${y}" r="${r}"/>`).join('');
@@ -149,7 +150,7 @@ export function carbSceneSvg(uid, status, rows) {
     '<rect class="cb-band" x="-7" y="-14" width="14" height="3"/><path class="cb-hose" d="M7 -18 q5 0 5 6 v8"/>' +
     (status === 'ok' && x > 150 ? '<path class="cb-flow" d="M7 -18 q5 0 5 6 v8"/>' : '') + '</g>';
   var car = status === 'ok'
-    ? cbCityCar(147, 74, 46)
+    ? (cbCarImage(own || {}, 170, 74, 57) ?? cbCityCar(147, 74, 46))
     : '';
   return `<svg class="cb-scene" viewBox="150 0 170 78" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
     <defs><linearGradient id="cb-glow-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs>
@@ -436,7 +437,7 @@ export function carbMorph(cur, html) {
 
 // The banner: picture, road, then the icon and the titles on the sky, and `tools` at the top right.
 export function carbBanner(o) {
-  return `<div class="banner${o.night ? ' night' : ''} st-${o.status}"><div class="cb-ground" aria-hidden="true"></div>${carbSceneSvg(o.uid, o.status, o.rows)}` +
+  return `<div class="banner${o.night ? ' night' : ''} st-${o.status}"><div class="cb-ground" aria-hidden="true"></div>${carbSceneSvg(o.uid, o.status, o.rows, o.own)}` +
     `<div class="htext">${o.icon}<div class="titles">${o.titles}</div></div>${o.tools ? `<div class="btools">${o.tools}</div>` : ''}</div>`;
 }
 

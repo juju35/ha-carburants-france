@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -325,6 +326,9 @@ ALL_FUEL_STATES = {
 SHOTS = [
     {"file": "card", "theme": "light", "config": {}, "expand": None},
     {"file": "card-dark", "theme": "dark", "config": {}, "expand": None},
+    # The car at the pump from the catalogue.
+    {"file": "card-catalogue", "theme": "light", "config": {"car": "renault-captur"}, "expand": None},
+    {"file": "card-catalogue-dark", "theme": "dark", "config": {"car": "renault-captur"}, "expand": None},
     {
         "file": "card-expanded",
         "theme": "light",
@@ -552,6 +556,46 @@ def retina_tile(z, x, y):
 
 
 ERRORS: list[str] = []
+
+
+# The cars of the catalogue (juju35/vehicle-images), from a fixed release: a later one must not change the captures.
+CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/"
+
+
+def serve_catalogue(route):
+    url = route.request.url.replace("@1/", "@1.0.1/")
+    with urllib.request.urlopen(url, timeout=30) as answer:  # noqa: S310 - a fixed https address
+        body = answer.read()
+    route.fulfill(body=body, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
+
+
+# Waits for the car of the catalogue: in the scene, then loaded. It comes from the network, no fixed delay is enough.
+# A car that never comes stops the script: never a capture without it.
+CARS_DRAWN = """async (expected) => {
+  const cars = () => {
+    const found = [];
+    const walk = (root) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.localName === "image" && /vehicle-images@|^blob:/.test(el.getAttribute("href"))) found.push(el);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+    walk(document);
+    return found;
+  };
+  // Counted in frames, about 20 s: the scripts can freeze the page's clock.
+  for (let frame = 0; cars().length < expected; frame += 1) {
+    if (frame > 1200) throw new Error(`${cars().length} of ${expected} cars of the catalogue drawn`);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  await Promise.all(cars().map((el) => el.decode()));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}"""
+
+
+def wait_for_cars(page, config):
+    if config.get("car"):
+        page.evaluate(CARS_DRAWN, 1)
 
 
 def serve(route):
@@ -855,6 +899,7 @@ def main():
         )
         # Served from the made-up origin too, so the cards find the brand logos.
         context.route(f"{ORIGIN}/**", serve)
+        context.route(f"{CATALOGUE}**", serve_catalogue)
         for shot in SHOTS:
             page = mount(context, shot)
             if shot["expand"]:
@@ -867,6 +912,7 @@ def main():
                   .every((img) => img.complete)"""
             )
             page.wait_for_timeout(600)
+            wait_for_cars(page, shot["config"])
             name = f"{shot['file']}.png"
             framed_shot(page, out_dir / name, shot.get("width", WIDTH))
             page.close()

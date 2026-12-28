@@ -3,6 +3,8 @@ import { CARBURANTS_SOURCE_URL } from "./card-picker.js";
 import { CARBURANTS_DEFAULTS, CARBURANTS_FAILED_LOGOS, carbBestPrices, carbBrandColor, carbEsc, carbFuelColumns, carbInitials, carbLang, carbLocale, carbLogo, carbLogoClass, carbTitleCase, carbToggleLabel, carbUnavailable, carbVisibleStations, carbWatchOutside } from "./i18n-helpers.js";
 import { CARBURANTS_BADGE_STYLES, carbFuelBadge, carbOpening, carbRelative, carbStationTime } from "./fuel-badges.js";
 import { CARBURANTS_SCENE_REDUCED, CARBURANTS_SCENE_STYLE, CARBURANTS_STATUS_STYLE, carbBanner, carbFitPill, carbIsNight, carbMorph, carbObserve, carbPill, carbPillLabel, carbStatus, carbTotemRows, carbUid } from "./illustrated-header.js";
+import { cbCarOf } from "./car-picker.js";
+import { cbWatchCars } from "./catalogue.js";
 import { CarburantsI18n } from "./i18n/strings.js";
 
 // YAML may quote a numeric capacity. Reject empty, non-decimal and non-positive values.
@@ -145,6 +147,12 @@ export class CarburantsFranceCard extends HTMLElement {
   _ensureShell() {
     if (this._root) return;
     this._root = this.attachShadow({ mode: 'open' });
+    // A drawing of the catalogue that was awaited is there (the same function every time: drawn again once).
+    this._redraw = () => {
+      this._headerHtml = null;
+      this._render();
+    };
+    cbWatchCars(this._root, this._redraw);
     this._root.innerHTML =
       '<style>' + CarburantsFranceCard._styles() + '</style>' +
       '<ha-card><div class="header"></div><div class="vehicle" hidden></div><div class="list"></div><div class="footer" hidden></div></ha-card>';
@@ -378,7 +386,10 @@ export class CarburantsFranceCard extends HTMLElement {
     if (this._config.illustration === false) return `<div class="title">${icon}<div class="titles"><div class="ctline">${name}${pill}</div>${sub}</div></div>${o.tools || ''}`;
     var titles = `<div class="tline">${name}${pill}</div>${sub}`;
     this._uid = this._uid || carbUid();
-    return carbBanner({ uid: this._uid, night: carbIsNight(this._hass, this._config), status: o.status, rows: o.rows, icon: icon, titles: titles, tools: o.tools });
+    // The car at the pump: the one of the vehicle shown (`car` and `paint` of its line in `vehicles`), else the card's.
+    var vehicle = this._config.vehicles && this._vehicle();
+    var own = { ...cbCarOf(vehicle?.car ? vehicle : this._config), redraw: this._redraw };
+    return carbBanner({ uid: this._uid, night: carbIsNight(this._hass, this._config), status: o.status, rows: o.rows, icon: icon, titles: titles, tools: o.tools, own });
   }
 
   _sorted(stations, fuels) {
