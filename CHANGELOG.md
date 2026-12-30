@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.25.1 - 2026-12-30
 
 ### Fixes
 - **Past prices**: when the archive of a year cannot be read, the `carburants_france.import_prices` action still imports the years after it instead of nothing; run it again later for the rest
