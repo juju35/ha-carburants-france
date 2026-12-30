@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Importar precios pasados",
+      "description": "Completa el historial de los mejores precios con los archivos oficiales, antes de lo registrado por Home Assistant. Puede tardar unos minutos.",
+      "fields": {
+        "config_entry_id": { "name": "Entrada de configuración", "description": "Solo esta entrada. Por defecto, todas." },
+        "days": { "name": "Días", "description": "Hasta cuándo retroceder (365 por defecto)." }
+      }
+    },
     "refresh": {
       "name": "Actualizar",
       "description": "Obtiene los precios ahora.",

@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Importēt iepriekšējās cenas",
+      "description": "Papildina labāko cenu vēsturi no oficiālajiem arhīviem par laiku pirms Home Assistant ierakstiem. Var aizņemt dažas minūtes.",
+      "fields": {
+        "config_entry_id": { "name": "Ieraksts", "description": "Tikai šis ieraksts. Pēc noklusējuma visi." },
+        "days": { "name": "Dienas", "description": "Cik tālu atpakaļ (pēc noklusējuma 365)." }
+      }
+    },
     "refresh": {
       "name": "Atsvaidzināt",
       "description": "Ielādē cenas tūlīt.",

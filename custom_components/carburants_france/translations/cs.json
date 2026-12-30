@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Importovat minulé ceny",
+      "description": "Doplní historii nejlepších cen z oficiálních archivů před obdobím zaznamenaným v Home Assistant. Může trvat několik minut.",
+      "fields": {
+        "config_entry_id": { "name": "Položka", "description": "Pouze tato položka. Ve výchozím nastavení všechny." },
+        "days": { "name": "Dny", "description": "Jak daleko zpět (výchozí 365)." }
+      }
+    },
     "refresh": {
       "name": "Obnovit",
       "description": "Ihned načte ceny.",

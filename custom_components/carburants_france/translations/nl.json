@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Eerdere prijzen importeren",
+      "description": "Vult de geschiedenis van de beste prijzen aan met de officiële archieven, vóór wat Home Assistant heeft vastgelegd. Kan enkele minuten duren.",
+      "fields": {
+        "config_entry_id": { "name": "Item", "description": "Alleen dit item. Standaard allemaal." },
+        "days": { "name": "Dagen", "description": "Hoe ver terug (standaard 365)." }
+      }
+    },
     "refresh": {
       "name": "Vernieuwen",
       "description": "Haalt de prijzen nu op.",

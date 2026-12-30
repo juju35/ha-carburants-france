@@ -5,13 +5,15 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "carburants_france"
-VERSION: Final = "1.24.1"
+VERSION: Final = "1.25.0"
 USER_AGENT: Final = f"ha-carburants-france/{VERSION} (+https://github.com/juju35/ha-carburants-france)"
 
 API_RECORDS: Final = (
     "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
     "prix-des-carburants-en-france-flux-instantane-v2/records"
 )
+# Every price change of the current year; `/<year>` for a past one.
+ARCHIVE_URL: Final = "https://donnees.roulez-eco.fr/opendata/annee"
 API_PAGE_SIZE: Final = 100
 OVERPASS_URL: Final = "https://overpass-api.de/api/interpreter"
 WIKIDATA_URL: Final = "https://www.wikidata.org/w/api.php"
@@ -75,6 +77,10 @@ ST_LOGO_VERSION: Final = "logo_version"
 LOGO_VERSION: Final = 4
 
 SERVICE_REFRESH: Final = "refresh"
+SERVICE_IMPORT_PRICES: Final = "import_prices"
+ATTR_DAYS: Final = "days"
+DEFAULT_IMPORT_DAYS: Final = 365
+MAX_IMPORT_DAYS: Final = 1095
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 
 FRONTEND_URL: Final = "/carburants_france_static"

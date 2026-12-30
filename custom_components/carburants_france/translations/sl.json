@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Uvozi pretekle cene",
+      "description": "Dopolni zgodovino najboljših cen iz uradnih arhivov za čas pred zapisi Home Assistant. Lahko traja nekaj minut.",
+      "fields": {
+        "config_entry_id": { "name": "Vnos", "description": "Samo ta vnos. Privzeto vsi." },
+        "days": { "name": "Dnevi", "description": "Kako daleč nazaj (privzeto 365)." }
+      }
+    },
     "refresh": {
       "name": "Osveži",
       "description": "Takoj pridobi cene.",

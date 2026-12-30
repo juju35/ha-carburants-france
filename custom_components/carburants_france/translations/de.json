@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Frühere Preise importieren",
+      "description": "Ergänzt den Verlauf der besten Preise aus den offiziellen Archiven, vor dem Zeitraum, den Home Assistant aufgezeichnet hat. Kann einige Minuten dauern.",
+      "fields": {
+        "config_entry_id": { "name": "Konfigurationseintrag", "description": "Nur dieser Eintrag. Standardmäßig alle." },
+        "days": { "name": "Tage", "description": "Wie weit zurück (standardmäßig 365)." }
+      }
+    },
     "refresh": {
       "name": "Aktualisieren",
       "description": "Ruft die Preise sofort ab.",

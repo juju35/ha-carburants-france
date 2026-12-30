@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Uvezi ranije cene",
+      "description": "Dopunjava istoriju najboljih cena iz zvaničnih arhiva, pre onoga što je Home Assistant zabeležio. Može potrajati nekoliko minuta.",
+      "fields": {
+        "config_entry_id": { "name": "Unos konfiguracije", "description": "Samo ovaj unos. Podrazumevano svi." },
+        "days": { "name": "Dani", "description": "Koliko unazad (podrazumevano 365)." }
+      }
+    },
     "refresh": {
       "name": "Osveži",
       "description": "Odmah preuzima cene.",

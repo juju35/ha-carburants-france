@@ -11,8 +11,11 @@ from custom_components.carburants_france.const import DOMAIN
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Load custom_components/ in every test."""
+def auto_enable_custom_integrations(request):
+    """Load custom_components/ in every test (after the recorder, for the tests that use it)."""
+    if "recorder_mock" in request.fixturenames:
+        request.getfixturevalue("recorder_mock")
+    request.getfixturevalue("enable_custom_integrations")
     yield
 
 
