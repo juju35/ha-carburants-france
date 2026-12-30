@@ -41,13 +41,19 @@ class FuelHistory:
     shortages: list[tuple[datetime, datetime | None]] = field(default_factory=list)
 
     def at(self, when: datetime, max_age: timedelta) -> float | None:
-        """The price at `when`; None before the first one, once too old, or during a shortage."""
+        """The price at `when`; None before the first one, once too old, or during a shortage.
+
+        A shortage without an end lasts until the station gives a new price.
+        """
         index = bisect_right(self.prices, when, key=lambda change: change[0])
-        if not index or when - self.prices[index - 1][0] > max_age:
+        if not index:
             return None
-        if any(start <= when and (end is None or when < end) for start, end in self.shortages):
+        changed, price = self.prices[index - 1]
+        if when - changed > max_age:
             return None
-        return self.prices[index - 1][1]
+        if any(start <= when and (changed <= start if end is None else when < end) for start, end in self.shortages):
+            return None
+        return price
 
 
 type Archive = dict[tuple[int, str], FuelHistory]
@@ -122,10 +128,11 @@ async def _async_download(hass: HomeAssistant, url: str, stations: set[int], arc
 
 
 async def async_download_archives(hass: HomeAssistant, stations: set[int], start: datetime, end: datetime) -> Archive:
-    """The price changes of `stations` over the years from `start` to `end` (the current year has its own address)."""
+    """The price changes of `stations` over the years of [start, end) (the current year has its own address)."""
+    current = dt_util.utcnow().year
     archive: Archive = {}
-    for year in range(start.year, end.year + 1):
-        url = ARCHIVE_URL if year == end.year else f"{ARCHIVE_URL}/{year}"
+    for year in range(start.year, (end - HOUR).year + 1):
+        url = ARCHIVE_URL if year == current else f"{ARCHIVE_URL}/{year}"
         await _async_download(hass, url, stations, archive)
     for history in archive.values():
         history.prices.sort()
@@ -180,7 +187,7 @@ async def async_import_prices(hass: HomeAssistant, entry: CarburantsConfigEntry,
             ends[fuel] = end
     if not ends:
         return 0
-    archive = await async_download_archives(hass, set(coordinator.stations), start, now)
+    archive = await async_download_archives(hass, set(coordinator.stations), start, max(ends.values()))
     max_age = timedelta(days=coordinator.max_price_age)
     added = 0
     for fuel, end in ends.items():

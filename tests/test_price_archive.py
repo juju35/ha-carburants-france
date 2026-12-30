@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
 from custom_components.carburants_france.const import ARCHIVE_URL, DOMAIN
-from custom_components.carburants_france.price_archive import _metadata, best_prices, parse_archive
+from custom_components.carburants_france.price_archive import FuelHistory, _metadata, best_prices, parse_archive
 
 from .test_init import STATION_A, STATION_B
 
@@ -135,3 +135,21 @@ async def test_unusable_archive(entry, hass, aioclient_mock, answer) -> None:
     aioclient_mock.get(ARCHIVE_URL, **answer)
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(DOMAIN, "import_prices", {"days": 30}, blocking=True)
+
+
+def test_open_shortage_lasts_until_a_new_price() -> None:
+    history = FuelHistory([(_day(1), 1.8), (_day(4), 1.7)], [(_day(2), None)])
+    assert [history.at(_day(d), WEEK) for d in (1, 2, 3, 4)] == [1.8, None, None, 1.7]
+
+
+async def test_no_archive_for_the_years_recorded(entry, hass, aioclient_mock, freezer) -> None:
+    """Prices recorded since 2025: the archive of the current year is not downloaded."""
+    from homeassistant.components.recorder.statistics import async_import_statistics
+
+    first = datetime(2025, 12, 1, tzinfo=UTC)
+    rows = [{"start": first, "mean": 1.5, "min": 1.5, "max": 1.5}]
+    async_import_statistics(hass, _metadata(_best(hass, entry)), rows)
+    await async_wait_recording_done(hass)
+    aioclient_mock.get(f"{ARCHIVE_URL}/2025", content=_zip("<pdv_liste/>"))
+    await hass.services.async_call(DOMAIN, "import_prices", {}, blocking=True)
+    assert [str(call[1]) for call in aioclient_mock.mock_calls] == [f"{ARCHIVE_URL}/2025"]

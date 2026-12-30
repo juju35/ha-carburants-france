@@ -20,6 +20,13 @@ export function carbVehicle(row) {
   return vehicle;
 }
 
+// The Stations sensor of a card without the `entity` option. Home Assistant sets `hass` at every state change of any
+// entity: the one found is kept while it has its stations, the thousands of states are not searched again each time.
+export function carbFoundEntity(card, hass) {
+  if (!Array.isArray(hass?.states?.[card._found]?.attributes?.stations)) card._found = CarburantsFranceCard._findEntity(hass);
+  return card._found;
+}
+
 export class CarburantsFranceCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement('carburants-france-card-editor');
@@ -133,7 +140,7 @@ export class CarburantsFranceCard extends HTMLElement {
   }
 
   _entityId() {
-    return (this._config?.entity) || CarburantsFranceCard._findEntity(this._hass);
+    return (this._config?.entity) || carbFoundEntity(this, this._hass);
   }
 
   _t() {
@@ -206,7 +213,7 @@ export class CarburantsFranceCard extends HTMLElement {
   _vehicleBar(v, litres) {
     var bar = this._root.querySelector('.vehicle');
     if (!bar) return;
-    bar.hidden = !v;
+    if (bar.hidden !== !v) bar.hidden = !v;
     if (!v) return;
     var t = this._t().vehicle;
     var info = litres == null ? t.unknown : (v.level_entity ? t.add_litres : t.full) +
