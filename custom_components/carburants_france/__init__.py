@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from pathlib import Path
@@ -93,12 +94,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         for entry in loaded_entries(call):
             await entry.runtime_data.async_request_refresh()
 
+    importing = asyncio.Lock()
+
     async def import_prices(call: ServiceCall) -> None:
         entries = loaded_entries(call)
         if "recorder" not in hass.config.components:
             raise ServiceValidationError("Past prices need the recorder")
-        for entry in entries:
-            await async_import_prices(hass, entry, call.data[ATTR_DAYS])
+        # One at a time: the next one then finds what the first imported, and does not download it again.
+        async with importing:
+            for entry in entries:
+                await async_import_prices(hass, entry, call.data[ATTR_DAYS])
 
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, REFRESH_SCHEMA)
     # Large downloads: admins only.

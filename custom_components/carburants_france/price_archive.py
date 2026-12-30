@@ -127,16 +127,30 @@ async def _async_download(hass: HomeAssistant, url: str, stations: set[int], arc
             raise HomeAssistantError(f"Cannot read the fuel price archive {url}: {err}") from err
 
 
-async def async_download_archives(hass: HomeAssistant, stations: set[int], start: datetime, end: datetime) -> Archive:
-    """The price changes of `stations` over the years of [start, end) (the current year has its own address)."""
+async def async_download_archives(
+    hass: HomeAssistant, stations: set[int], start: datetime, end: datetime, max_age: timedelta
+) -> tuple[Archive, datetime]:
+    """The price changes of `stations` over the years of [start, end), and since when they are complete.
+
+    The latest year comes first, and an archive that cannot be read (the one of last year may be late in January) stops
+    there: a hole left between two years would never be filled, as only what precedes the first statistic is imported.
+    """
     current = dt_util.utcnow().year
     archive: Archive = {}
-    for year in range(start.year, (end - HOUR).year + 1):
+    for year in range((end - HOUR).year, start.year - 1, -1):
         url = ARCHIVE_URL if year == current else f"{ARCHIVE_URL}/{year}"
-        await _async_download(hass, url, stations, archive)
+        try:
+            await _async_download(hass, url, stations, archive)
+        except HomeAssistantError as err:
+            # Until `max_age` into the next year, a price of the missing one may still be the best.
+            start = datetime(year + 1, 1, 1, tzinfo=UTC) + max_age
+            if start >= end:
+                raise
+            _LOGGER.warning("%s. Past prices are imported from %s only: run the action again later", err, start.date())
+            break
     for history in archive.values():
         history.prices.sort()
-    return archive
+    return archive, start
 
 
 def best_prices(
@@ -187,8 +201,8 @@ async def async_import_prices(hass: HomeAssistant, entry: CarburantsConfigEntry,
             ends[fuel] = end
     if not ends:
         return 0
-    archive = await async_download_archives(hass, set(coordinator.stations), start, max(ends.values()))
     max_age = timedelta(days=coordinator.max_price_age)
+    archive, start = await async_download_archives(hass, set(coordinator.stations), start, max(ends.values()), max_age)
     added = 0
     for fuel, end in ends.items():
         prices = await hass.async_add_executor_job(best_prices, archive, fuel, start, end, max_age)
@@ -196,6 +210,8 @@ async def async_import_prices(hass: HomeAssistant, entry: CarburantsConfigEntry,
             rows = [{"start": when, "mean": price, "min": price, "max": price} for when, price in prices]
             async_import_statistics(hass, _metadata(sensors[fuel]), rows)
             added += len(rows)
+    # Written before the next import looks for what is missing.
+    await get_instance(hass).async_block_till_done()
     _LOGGER.info("%s: %d hours of past prices imported", entry.title, added)
     return added
 

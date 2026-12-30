@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+- **Past prices**: when the archive of a year cannot be read, the `carburants_france.import_prices` action still imports the years after it instead of nothing; run it again later for the rest
+- **Past prices**: two imports started at the same time no longer download the same archives twice
+
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 
