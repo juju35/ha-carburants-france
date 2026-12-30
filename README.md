@@ -267,6 +267,7 @@ data:
 - The best price of each hour is worked out as the sensor does, among the stations followed **now**, without the prices older than the *maximum price age* nor the shortages
 - What Home Assistant recorded itself is never replaced; the prices of the individual stations are not imported
 - One archive of 15 to 30 MB is downloaded per calendar year covered: the action can take a few minutes
+- When the archive of a year cannot be read (the one of last year may not be online yet in early January), the years after it are still imported, and the log says from which date: run the action again later for the rest
 
 [ha-vehicle-consumption](https://github.com/juju35/ha-vehicle-consumption) uses this history to price past refuels at their date.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import zipfile
 from datetime import UTC, datetime, timedelta
@@ -86,13 +87,13 @@ async def entry(recorder_mock, hass, aioclient_mock, freezer):
     return entry
 
 
-async def _hours(hass, entity_id: str) -> dict[datetime, float]:
+async def _hours(hass, entity_id: str, since: datetime | None = None) -> dict[datetime, float]:
     from homeassistant.components.recorder import get_instance
     from homeassistant.components.recorder.statistics import statistics_during_period
 
     await async_wait_recording_done(hass)
     rows = await get_instance(hass).async_add_executor_job(
-        statistics_during_period, hass, _day(1) - timedelta(days=60), None, {entity_id}, "hour", None, {"mean"}
+        statistics_during_period, hass, since or _day(1) - timedelta(days=60), None, {entity_id}, "hour", None, {"mean"}
     )
     return {dt_util.utc_from_timestamp(r["start"]): r["mean"] for r in rows.get(entity_id, [])}
 
@@ -125,7 +126,7 @@ async def test_one_archive_a_year(entry, hass, aioclient_mock) -> None:
     aioclient_mock.get(ARCHIVE_URL, content=_zip())
     aioclient_mock.get(f"{ARCHIVE_URL}/2025", content=_zip("<pdv_liste/>"))
     await hass.services.async_call(DOMAIN, "import_prices", {}, blocking=True)
-    assert [str(call[1]) for call in aioclient_mock.mock_calls] == [f"{ARCHIVE_URL}/2025", ARCHIVE_URL]
+    assert [str(call[1]) for call in aioclient_mock.mock_calls] == [ARCHIVE_URL, f"{ARCHIVE_URL}/2025"]
     # Up to the day before.
     assert max(await _hours(hass, _best(hass, entry))) == _day(9, 23)
 
@@ -153,3 +154,43 @@ async def test_no_archive_for_the_years_recorded(entry, hass, aioclient_mock, fr
     aioclient_mock.get(f"{ARCHIVE_URL}/2025", content=_zip("<pdv_liste/>"))
     await hass.services.async_call(DOMAIN, "import_prices", {}, blocking=True)
     assert [str(call[1]) for call in aioclient_mock.mock_calls] == [f"{ARCHIVE_URL}/2025"]
+
+
+async def test_missing_year_keeps_the_years_after_it(entry, hass, aioclient_mock, freezer, caplog) -> None:
+    """2024 is missing: 2025 is imported, except its first days that 2024 may change, and 2024 can follow later."""
+    prices = "".join(f'<prix nom="Gazole" maj="2025-01-{d:02} 00:00:00" valeur="1.{d:02}"/>' for d in range(2, 21))
+    aioclient_mock.get(ARCHIVE_URL, content=_zip())
+    aioclient_mock.get(f"{ARCHIVE_URL}/2025", content=_zip(f'<pdv_liste><pdv id="35000013">{prices}</pdv></pdv_liste>'))
+    aioclient_mock.get(f"{ARCHIVE_URL}/2024", status=404)
+    await hass.services.async_call(DOMAIN, "import_prices", {"days": 700}, blocking=True)
+    hours = await _hours(hass, _best(hass, entry), datetime(2024, 1, 1, tzinfo=UTC))
+    assert min(hours) == datetime(2025, 1, 8, tzinfo=UTC)
+    assert max(hours) == _day(9, 23)
+    assert "2024: HTTP 404. Past prices are imported from 2025-01-08 only" in caplog.text
+
+    aioclient_mock.clear_requests()
+    old = '<pdv_liste><pdv id="35000013"><prix nom="Gazole" maj="2024-12-31 00:00:00" valeur="1.5"/></pdv></pdv_liste>'
+    aioclient_mock.get(f"{ARCHIVE_URL}/2024", content=_zip(old))
+    aioclient_mock.get(f"{ARCHIVE_URL}/2025", content=_zip(f'<pdv_liste><pdv id="35000013">{prices}</pdv></pdv_liste>'))
+    await hass.services.async_call(DOMAIN, "import_prices", {"days": 700}, blocking=True)
+    hours = await _hours(hass, _best(hass, entry), datetime(2024, 1, 1, tzinfo=UTC))
+    assert min(hours) == datetime(2024, 12, 31, tzinfo=UTC)
+    assert hours[datetime(2025, 1, 1, tzinfo=UTC)] == 1.5
+
+
+async def test_missing_year_in_early_january(entry, hass, aioclient_mock, freezer) -> None:
+    """Nothing sure to import yet: the action says so, and leaves no wrong price behind."""
+    freezer.move_to(datetime(2027, 1, 3, 12, tzinfo=UTC))
+    aioclient_mock.get(ARCHIVE_URL, content=_zip("<pdv_liste/>"))
+    aioclient_mock.get(f"{ARCHIVE_URL}/2026", status=404)
+    with pytest.raises(HomeAssistantError, match="2026: HTTP 404"):
+        await hass.services.async_call(DOMAIN, "import_prices", {}, blocking=True)
+    assert not await _hours(hass, _best(hass, entry))
+
+
+async def test_two_imports_at_once_download_once(entry, hass, aioclient_mock) -> None:
+    aioclient_mock.get(ARCHIVE_URL, content=_zip())
+    action = (DOMAIN, "import_prices", {"days": 5})
+    await asyncio.gather(*(hass.services.async_call(*action, blocking=True) for _ in range(2)))
+    assert aioclient_mock.call_count == 1
+    assert max(await _hours(hass, _best(hass, entry))) == _day(9, 23)
