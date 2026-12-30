@@ -4,7 +4,7 @@ import { CARBURANTS_SOURCE_URL, pickerDefine } from "./card-picker.js";
 import { CARBURANTS_FAILED_LOGOS, carbBestPrices, carbBrandColor, carbEsc, carbInitials, carbLang, carbLanguageOptions, carbLocale, carbLogo, carbLogoClass, carbPlural, carbSetSchema, carbTitleCase, carbToggleLabel, carbUnavailable, carbVisibleStations, carbWatchOutside } from "./i18n-helpers.js";
 import { CARBURANTS_BADGE_STYLES, carbFuelBadge, carbOpening, carbRelative } from "./fuel-badges.js";
 import { CARBURANTS_SCENE_REDUCED, CARBURANTS_SCENE_STYLE, CARBURANTS_STATUS_STYLE, carbBanner, carbFitPill, carbIllustrationThemes, carbIsNight, carbMorph, carbObserve, carbPill, carbPillLabel, carbStatus, carbTotemRows, carbUid } from "./illustrated-header.js";
-import { CarburantsFranceCard } from "./card.js";
+import { CarburantsFranceCard, carbFoundEntity } from "./card.js";
 import { cbCarOf } from "./car-picker.js";
 import { cbWatchCars } from "./catalogue.js";
 import { carbEditorCars } from "./editor.js";
@@ -228,7 +228,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
   }
 
   _entityId() {
-    return (this._config?.entity) || CarburantsFranceCard._findEntity(this._hass);
+    return (this._config?.entity) || carbFoundEntity(this, this._hass);
   }
 
   _t() {

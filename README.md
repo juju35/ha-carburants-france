@@ -30,6 +30,7 @@ Home Assistant integration for [fuel prices in France](https://data.economie.gou
 - **Full tank** cost per fuel at the best price, from a **Tank capacity** you set once, and a `carburants_france_price_drop` **event** each time a best price goes down by a cent or more
 - **Brand and logo** of each station: 42 French networks' logos built in, the others found automatically through OpenStreetMap and Wikidata
 - `carburants_france.refresh` action to force an update
+- `carburants_france.import_prices` action to fill the history of the best prices with the official archives
 - `custom:carburants-france-card` card, **shipped with the integration** and loaded automatically: logos, prices, shortages, best price in green, live opening status, opening hours, services and directions on click
 - `custom:carburants-france-mini-card` mini card: the cheapest price of one fuel and the station selling it on one line, with a button that shows the full list card
 - `custom:carburants-france-map-card` map card: your stations on a map, with the logo and the price of a fuel on each marker, your home, and the station details on click; **Locate me** button to see the stations around you (radius picked next to the search field) and **search by town**, without adding them to the integration
@@ -253,6 +254,22 @@ tile_url: https://tiles.example.org/{z}/{x}/{y}.png
 tile_attribution: © OpenStreetMap contributors
 ```
 
+### Past prices
+
+`carburants_france.import_prices` (admins only) fills the long-term statistics of the **Best price** sensors for the time before Home Assistant recorded them, from the official yearly archives:
+
+```yaml
+action: carburants_france.import_prices
+data:
+  days: 365 # default, up to 1095
+```
+
+- The best price of each hour is worked out as the sensor does, among the stations followed **now**, without the prices older than the *maximum price age* nor the shortages
+- What Home Assistant recorded itself is never replaced; the prices of the individual stations are not imported
+- One archive of 15 to 30 MB is downloaded per calendar year covered: the action can take a few minutes
+
+[ha-vehicle-consumption](https://github.com/juju35/ha-vehicle-consumption) uses this history to price past refuels at their date.
+
 ### Automations
 
 Get notified when diesel drops below 2 € at one of your stations:
@@ -394,6 +411,7 @@ The map card uses [Leaflet](https://leafletjs.com) and, for the `ha` base map, [
 ### Data sources
 
 - Prices and stations: French Ministry of the Economy, [live feed v2](https://data.economie.gouv.fr/explore/assets/prix-des-carburants-en-france-flux-instantane-v2/view/), Licence Ouverte
+- Past prices: [official archives](https://www.prix-carburants.gouv.fr/rubrique/opendata/), Licence Ouverte
 - Station names: [hass-prixcarburant](https://github.com/Aohzan/hass-prixcarburant) community file (Aohzan and contributors), Apache 2.0
 - Brands: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL
 - Logos: Wikimedia Commons, through Wikidata; TotalEnergies and Total Access logos built into the cards, trademarks of TotalEnergies, used only to identify the stations

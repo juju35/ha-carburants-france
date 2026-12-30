@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Korábbi árak importálása",
+      "description": "A legjobb árak előzményeit kiegészíti a hivatalos archívumokból, a Home Assistant által rögzített időszak előttre. Néhány percig tarthat.",
+      "fields": {
+        "config_entry_id": { "name": "Bejegyzés", "description": "Csak ez a bejegyzés. Alapértelmezés szerint mind." },
+        "days": { "name": "Napok", "description": "Mennyire menjen vissza (alapértelmezés szerint 365)." }
+      }
+    },
     "refresh": {
       "name": "Frissítés",
       "description": "Azonnal lekéri az árakat.",

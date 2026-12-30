@@ -16,6 +16,7 @@
     }
   },
   "services": {
-    "refresh": { "service": "mdi:refresh" }
+    "refresh": { "service": "mdi:refresh" },
+    "import_prices": { "service": "mdi:history" }
   }
 }

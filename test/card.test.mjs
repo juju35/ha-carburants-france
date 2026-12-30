@@ -1440,3 +1440,24 @@ test('vehicle editor keeps drafts local, edits, warns about untracked fuels and 
   assert.equal(changes.at(-1).vehicles, undefined);
   assert.equal(changes.at(-1).title, 'Stations');
 });
+
+test('without the entity option, the sensor found is not searched again at each state change', () => {
+  const card = new CarburantsFranceCard();
+  card._config = {};
+  const sensor = { attributes: { stations: [], fuels: [], config_entry_id: 'x' } };
+  const find = CarburantsFranceCard._findEntity;
+  let searches = 0;
+  CarburantsFranceCard._findEntity = (hass) => (searches++, find(hass));
+  try {
+    for (let i = 0; i < 5; i++) {
+      card._hass = { states: { 'sensor.other': { state: String(i), attributes: {} }, 'sensor.stations': sensor } };
+      assert.equal(card._entityId(), 'sensor.stations');
+    }
+    assert.equal(searches, 1);
+    // Unavailable (no attributes) or renamed: searched again.
+    card._hass = { states: { 'sensor.renamed': sensor } };
+    assert.equal(card._entityId(), 'sensor.renamed');
+  } finally {
+    CarburantsFranceCard._findEntity = find;
+  }
+});

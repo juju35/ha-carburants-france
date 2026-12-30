@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Import past prices",
+      "description": "Fills the history of the best prices with the official archives, before what Home Assistant recorded. Can take a few minutes.",
+      "fields": {
+        "config_entry_id": { "name": "Entry", "description": "Only this entry. Defaults to all of them." },
+        "days": { "name": "Days", "description": "How far back to go (365 by default)." }
+      }
+    },
     "refresh": {
       "name": "Refresh",
       "description": "Fetches the prices now.",

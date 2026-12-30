@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0 - 2026-12-30
+
+### Features
+- **Past prices**: the `carburants_france.import_prices` action fills the history of the Best price sensors with the official archives, for the time before Home Assistant recorded them (the last 365 days by default). What is already recorded is never replaced.
+
+### Performance
+- The cards without an `entity` option no longer search every entity of Home Assistant at each state change.
+
 ## 1.24.1 - 2026-12-30
 
 ### Performance

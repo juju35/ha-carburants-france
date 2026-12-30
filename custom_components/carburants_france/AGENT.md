@@ -8,7 +8,8 @@ Ships its own Lovelace card (`frontend/carburants-france-card.js`), served by th
 
 ```
 custom_components/carburants_france/
-├── __init__.py        # Setup, card registration, refresh service, background brand retry
+├── __init__.py        # Setup, card registration, refresh and import_prices services, background brand retry
+├── price_archive.py   # import_prices: official yearly archives (zipped XML) → hourly statistics of the best price sensors, before their first recorded one
 ├── api.py             # aiohttp client for the ODS records API + record parsing
 ├── names.py           # Community names file (Aohzan/hass-prixcarburant stations_name.json), weekly, .storage cache
 ├── brands.py          # Brand (OpenStreetMap Overpass) and logo (Wikidata P154) lookup, best effort

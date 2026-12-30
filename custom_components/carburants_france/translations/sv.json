@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Importera tidigare priser",
+      "description": "Fyller på historiken för de bästa priserna från de officiella arkiven, före det som Home Assistant har registrerat. Kan ta några minuter.",
+      "fields": {
+        "config_entry_id": { "name": "Post", "description": "Endast denna post. Som standard alla." },
+        "days": { "name": "Dagar", "description": "Hur långt tillbaka (365 som standard)." }
+      }
+    },
     "refresh": {
       "name": "Uppdatera",
       "description": "Hämtar priserna nu.",

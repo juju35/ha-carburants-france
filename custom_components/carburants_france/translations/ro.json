@@ -85,6 +85,14 @@
     }
   },
   "services": {
+    "import_prices": {
+      "name": "Importă prețurile anterioare",
+      "description": "Completează istoricul celor mai bune prețuri din arhivele oficiale, înainte de ce a înregistrat Home Assistant. Poate dura câteva minute.",
+      "fields": {
+        "config_entry_id": { "name": "Intrare", "description": "Doar această intrare. Implicit, toate." },
+        "days": { "name": "Zile", "description": "Cât de departe în trecut (implicit 365)." }
+      }
+    },
     "refresh": {
       "name": "Reîmprospătează",
       "description": "Preia prețurile acum.",

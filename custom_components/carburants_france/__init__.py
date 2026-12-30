@@ -18,17 +18,20 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.typing import ConfigType
 
 from .api import CarburantsApi, sold_fuels
 from .brands import async_enrich
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_DAYS,
     CARD_FILENAME,
     CONF_FUELS,
     CONF_SCAN_INTERVAL,
     CONF_STATIONS,
     DEFAULT_FUELS,
+    DEFAULT_IMPORT_DAYS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FRONTEND_URL,
@@ -36,6 +39,8 @@ from .const import (
     LEGACY_AI_KEYS,
     LEGACY_AI_OPTION,
     LOGO_VERSION,
+    MAX_IMPORT_DAYS,
+    SERVICE_IMPORT_PRICES,
     SERVICE_REFRESH,
     ST_BRAND,
     ST_BRAND_CHECKED,
@@ -51,6 +56,7 @@ from .coordinator import (
     station_device_id,
 )
 from .names import async_get_names
+from .price_archive import async_import_prices
 from .registry_compat import device_entry_ids, get_device, unlink_device
 from .websocket import async_register_websocket
 
@@ -61,15 +67,18 @@ CARD_PATH = Path(__file__).parent / "frontend" / CARD_FILENAME
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CARD_REMOVED = f"{DOMAIN}_card_removed"
 REFRESH_SCHEMA = vol.Schema({vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string})
+IMPORT_SCHEMA = REFRESH_SCHEMA.extend(
+    {vol.Optional(ATTR_DAYS, default=DEFAULT_IMPORT_DAYS): vol.All(vol.Coerce(int), vol.Range(1, MAX_IMPORT_DAYS))}
+)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the Lovelace card and register the refresh action once."""
+    """Serve the Lovelace card and register the actions once."""
     await hass.http.async_register_static_paths([StaticPathConfig(FRONTEND_URL, str(CARD_PATH.parent), True)])
     await _async_register_card(hass)
     async_register_websocket(hass)
 
-    async def refresh(call: ServiceCall) -> None:
+    def loaded_entries(call: ServiceCall) -> list[CarburantsConfigEntry]:
         entry_id = call.data.get(ATTR_CONFIG_ENTRY_ID)
         entries = [
             e
@@ -78,10 +87,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ]
         if not entries:
             raise ServiceValidationError("No Carburants France entry is loaded")
-        for entry in entries:
+        return entries
+
+    async def refresh(call: ServiceCall) -> None:
+        for entry in loaded_entries(call):
             await entry.runtime_data.async_request_refresh()
 
+    async def import_prices(call: ServiceCall) -> None:
+        entries = loaded_entries(call)
+        if "recorder" not in hass.config.components:
+            raise ServiceValidationError("Past prices need the recorder")
+        for entry in entries:
+            await async_import_prices(hass, entry, call.data[ATTR_DAYS])
+
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, REFRESH_SCHEMA)
+    # Large downloads: admins only.
+    async_register_admin_service(hass, DOMAIN, SERVICE_IMPORT_PRICES, import_prices, IMPORT_SCHEMA)
     return True
 
 
