@@ -80,6 +80,7 @@ export class CarburantsFranceCardEditor extends HTMLElement {
         name: '',
         schema: [
           { name: 'illustration', selector: { boolean: {} } },
+          { name: 'animations', selector: { boolean: {} } },
           { name: 'illustration_theme', selector: { select: { mode: 'dropdown', options: carbIllustrationThemes(t.editor) } } },
         ],
       },

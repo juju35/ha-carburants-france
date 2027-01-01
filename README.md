@@ -151,6 +151,7 @@ type: custom:carburants-france-card
 | `show_refresh` | `true` | Refresh button |
 | `hide_out_of_stock_stations` | `true` | Hide the stations where every fuel shown is out of stock |
 | `illustration` | `true` | Illustrated header (see below); `false` keeps the classic header |
+| `animations` | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | `auto` | Picture of the header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `model` | — | The car at the pump in the header: a [car of the catalogue](#a-car-of-the-catalogue) |
 | `paint` | the drawing's own | The paint of that car: a hex colour (`"#335688"`) |
@@ -213,6 +214,7 @@ type: custom:carburants-france-map-card
 | `show_icon` | `true` | Icon next to the title, opening the data page on data.economie.gouv.fr |
 | `show_fullscreen` | `true` | Full screen button, under the zoom buttons (bottom right of the map) |
 | `illustration` | `true` | Illustrated header, as on the list card; `false` keeps the classic header |
+| `animations` | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | `auto` | Picture of the header: `auto`, `day` or `night` |
 | `model`, `paint` | — | The car at the pump: a [car of the catalogue](#a-car-of-the-catalogue) and its paint |
 | `fuel` | cheapest | Fuel shown on the markers. Without a value, each marker shows the cheapest available fuel of the station, with its name ("E10 1,990 €") |

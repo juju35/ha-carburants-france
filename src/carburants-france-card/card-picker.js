@@ -1,3 +1,22 @@
+// `animations: false` stops everything that moves in one card: what the system's reduced motion setting does, for that card
+// alone. Its style sheet stays on the card's shadow root whatever the card draws in it.
+const PL_STILL = `
+  :host, *, *::before, *::after { animation: none !important; transition: none !important; }
+  .refresh-btn.spinning ha-icon { opacity: .5; }
+  .locate.busy ha-icon { opacity: .5; }
+`;
+let plStillSheet = null;
+const plStill = (card) => {
+  const root = card.shadowRoot;
+  if (!root?.adoptedStyleSheets || !!card._plStill === root.adoptedStyleSheets.includes(plStillSheet)) return;
+  if (!plStillSheet) {
+    plStillSheet = new CSSStyleSheet();
+    plStillSheet.replaceSync(PL_STILL);
+  }
+  const others = root.adoptedStyleSheets.filter((sheet) => sheet !== plStillSheet);
+  root.adoptedStyleSheets = card._plStill ? [...others, plStillSheet] : others;
+};
+
 // ── Card picker: light previews ──────────────────────────────────────────────
 // Home Assistant's card picker builds a live preview of every card registered with `preview: true`, all at once and
 // with no lazy loading. A preview here is drawn only once it scrolls into view: the picker calls getStubConfig() right
@@ -22,6 +41,19 @@ export function pickerDefine(tag, Card, options) {
         marks.shift();
         this._plHold = true;
       }
+    }
+
+    setConfig(config) {
+      this._plStill = config?.animations === false;
+      super.setConfig(config);
+      plStill(this);
+    }
+
+    // For a card that only makes its shadow root on its first drawing.
+    attachShadow(init) {
+      const root = super.attachShadow(init);
+      plStill(this);
+      return root;
     }
 
     set hass(hass) {
@@ -66,7 +98,7 @@ export function pickerDefine(tag, Card, options) {
   return customElements.define(tag, lazy, options);
 }
 
-export var CARBURANTS_CARD_VERSION = '1.25.1';
+export var CARBURANTS_CARD_VERSION = '1.26.0';
 
 // The government open data page the prices come from.
 export var CARBURANTS_SOURCE_URL = 'https://data.economie.gouv.fr/explore/assets/prix-des-carburants-en-france-flux-instantane-v2/view/';
