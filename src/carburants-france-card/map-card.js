@@ -11,7 +11,7 @@ import { carbEditorCars } from "./editor.js";
 import { CarburantsI18n, CarburantsMapI18n } from "./i18n/strings.js";
 
 export var CARBURANTS_STATIC = '/carburants_france_static';
-export var CARBURANTS_MAP_DEFAULTS = { language: 'auto', height: 400, show_icon: true, show_fullscreen: true, show_home: true, show_logo: true, show_name: true, map_style: 'ha', theme: 'auto', hide_out_of_stock_stations: true, show_locate: true, show_search: true, radius: 5, illustration: true, illustration_theme: 'auto' };
+export var CARBURANTS_MAP_DEFAULTS = { language: 'auto', height: 400, show_icon: true, show_fullscreen: true, show_home: true, show_logo: true, show_name: true, map_style: 'ha', theme: 'auto', hide_out_of_stock_stations: true, show_locate: true, show_search: true, radius: 5, illustration: true, animations: true, illustration_theme: 'auto' };
 // Radius choices of the nearby search, in km (the configured default is added when missing).
 export var CARBURANTS_RADII = [1, 2, 5, 10, 15, 20, 30, 50];
 // Search icons, same drawings as ha-system-monitor-card.
@@ -718,7 +718,7 @@ export class CarburantsFranceMapCard extends HTMLElement {
     if (this._map) return;
     var mapEl = this._root.querySelector('.map');
     // Zoom, full screen and "locate me" together at the bottom right (_syncTools).
-    this._map = L.map(mapEl, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 });
+    this._map = L.map(mapEl, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25, ...(this._config.animations === false ? { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false } : {}) });
     mapEl.classList.toggle('dark', this._darkTiles());
     this._loadTiles(L);
     this._layer = L.layerGroup().addTo(this._map);
@@ -1400,6 +1400,7 @@ export class CarburantsFranceMapCardEditor extends HTMLElement {
         type: 'grid',
         name: '',
         schema: [
+          { name: 'animations', selector: { boolean: {} } },
           { name: 'illustration', selector: { boolean: {} } },
           { name: 'illustration_theme', selector: { select: { mode: 'dropdown', options: carbIllustrationThemes(mt.editor) } } },
         ],

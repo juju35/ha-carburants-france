@@ -20,6 +20,7 @@ export var CARBURANTS_DEFAULTS = {
   hide_out_of_stock_stations: true,
   show_refresh: true,
   illustration: true,
+  animations: true,
   illustration_theme: 'auto',
 };
 // Options of the mini card only: `fuel` (the fuel it shows, else the sort fuel, else the first one) has no default.
